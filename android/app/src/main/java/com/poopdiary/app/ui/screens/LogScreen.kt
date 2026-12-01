@@ -38,6 +38,7 @@ import com.poopdiary.app.data.AppState
 import com.poopdiary.app.data.BRISTOL
 import com.poopdiary.app.data.POOP_COLORS
 import com.poopdiary.app.data.POOP_FEELINGS
+import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.dateOf
 import com.poopdiary.app.data.hhmm
 import com.poopdiary.app.data.humanTime
@@ -62,12 +63,17 @@ import com.poopdiary.app.ui.groupBg
 import com.poopdiary.app.ui.groupText
 
 @Composable
-fun LogScreen(state: AppState, onSaved: (Int) -> Unit) {
+fun LogScreen(
+    state: AppState,
+    initialDurationSec: Int = 0,
+    onSaved: (Int) -> Unit
+) {
     var selected by remember { mutableIntStateOf(3) }
     var color by remember { mutableStateOf("棕色") }
     var feeling by remember { mutableStateOf("轻松") }
     var whenMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showPicker by remember { mutableStateOf(false) }
+    var durationSec by remember(initialDurationSec) { mutableIntStateOf(initialDurationSec) }
 
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -95,7 +101,10 @@ fun LogScreen(state: AppState, onSaved: (Int) -> Unit) {
                     selected = true,
                     onClick = { showPicker = true }
                 )
-                Pill("用时 约 3 分钟")
+                Pill(
+                    text = if (durationSec > 0) "用时 ${PoopTimer.humanDuration(durationSec)}" else "用时 未计时",
+                    selected = durationSec > 0
+                )
                 Pill("量 中等")
             }
 
@@ -144,7 +153,8 @@ fun LogScreen(state: AppState, onSaved: (Int) -> Unit) {
         ) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Text(
-                    "已选：${BRISTOL[selected].level} 型 · ${BRISTOL[selected].title} · $color · $feeling",
+                    "已选：${BRISTOL[selected].level} 型 · ${BRISTOL[selected].title} · $color · $feeling" +
+                        if (durationSec > 0) " · 计时 ${PoopTimer.format(durationSec)}" else "",
                     fontSize = 10.sp,
                     color = Ink3
                 )
@@ -152,7 +162,7 @@ fun LogScreen(state: AppState, onSaved: (Int) -> Unit) {
                 PrimaryButton(
                     text = "保存记录",
                     onClick = {
-                        state.addPoop(selected + 1, color, feeling, whenMillis)
+                        state.addPoop(selected + 1, color, feeling, whenMillis, durationSec)
                         onSaved(selected + 1)
                     },
                     modifier = Modifier.fillMaxWidth(),

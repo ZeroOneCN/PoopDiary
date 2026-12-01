@@ -24,7 +24,8 @@ class Store(context: Context) {
                     time = o.optLong("time"),
                     type = o.optInt("type", 4),
                     color = o.optString("color", "棕色"),
-                    feeling = o.optString("feeling", "轻松")
+                    feeling = o.optString("feeling", "轻松"),
+                    durationSec = o.optInt("duration", 0)
                 )
             }
         }
@@ -41,6 +42,7 @@ class Store(context: Context) {
                     .put("type", it.type)
                     .put("color", it.color)
                     .put("feeling", it.feeling)
+                    .put("duration", it.durationSec)
             )
         }
         sp.edit().putString(KEY_POOPS, arr.toString()).apply()

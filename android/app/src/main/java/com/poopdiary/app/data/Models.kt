@@ -11,7 +11,9 @@ data class PoopEntry(
     val time: Long,
     val type: Int,
     val color: String,
-    val feeling: String
+    val feeling: String,
+    /** 计时秒数，0 表示没计时（直接记录的） */
+    val durationSec: Int = 0
 )
 
 /** 一条饮食记录 */

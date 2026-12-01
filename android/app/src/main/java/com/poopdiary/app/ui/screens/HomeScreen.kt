@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,22 +22,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.poopdiary.app.data.AppState
 import com.poopdiary.app.data.PoopEntry
+import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.bristolOf
 import com.poopdiary.app.data.greeting
 import com.poopdiary.app.data.humanTime
@@ -44,6 +52,7 @@ import com.poopdiary.app.data.mmdd
 import com.poopdiary.app.data.today
 import com.poopdiary.app.data.weekdayCn
 import com.poopdiary.app.ui.CardBg
+import com.poopdiary.app.ui.Coral
 import com.poopdiary.app.ui.Ink
 import com.poopdiary.app.ui.Ink2
 import com.poopdiary.app.ui.Ink3
@@ -56,11 +65,20 @@ import com.poopdiary.app.ui.TagBadge
 import com.poopdiary.app.ui.Tan
 import com.poopdiary.app.ui.groupBg
 import com.poopdiary.app.ui.groupText
+import kotlinx.coroutines.delay
 
 @Composable
-fun HomeScreen(state: AppState, onAdd: () -> Unit, onSeeAll: () -> Unit) {
+fun HomeScreen(
+    state: AppState,
+    onAdd: () -> Unit,
+    onSeeAll: () -> Unit,
+    onStartTimer: () -> Unit,
+    onFinishTimer: () -> Unit,
+    onCancelTimer: () -> Unit
+) {
     val todayList = state.todayPoops()
     val recent = state.recent(4)
+    val running = PoopTimer.running.value
 
     Column(
         modifier = Modifier
@@ -70,7 +88,6 @@ fun HomeScreen(state: AppState, onAdd: () -> Unit, onSeeAll: () -> Unit) {
     ) {
         Spacer(Modifier.height(14.dp))
 
-        // 顶部问候
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -99,55 +116,14 @@ fun HomeScreen(state: AppState, onAdd: () -> Unit, onSeeAll: () -> Unit) {
 
         Spacer(Modifier.height(16.dp))
 
-        // Hero
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFFFFF4E2), Color(0xFFFDE8D3), Color(0xFFF7DEC7))
-                    )
-                )
-                .border(1.dp, Color(0x148B5E3C), RoundedCornerShape(28.dp))
-                .padding(18.dp)
-        ) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "TODAY",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFFB5834E),
-                            letterSpacing = 1.5.sp
-                        )
-                        Spacer(Modifier.height(7.dp))
-                        Text(
-                            text = if (todayList.isEmpty()) "今天还没\n记录便便哦" else "今天已记录\n${todayList.size} 次",
-                            fontSize = 21.sp,
-                            lineHeight = 27.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Ink
-                        )
-                        Spacer(Modifier.height(7.dp))
-                        Text(
-                            text = "拉完顺手点一下，\n身体的小信号就不会漏掉。",
-                            fontSize = 11.sp,
-                            lineHeight = 17.sp,
-                            color = Color(0xFF8C6B4C)
-                        )
-                    }
-                    FloatingMascot()
-                }
-                Spacer(Modifier.height(14.dp))
-                PrimaryButton(
-                    text = "记录这一次",
-                    onClick = onAdd,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+        HeroCard(
+            running = running,
+            todayCount = todayList.size,
+            onAdd = onAdd,
+            onStart = onStartTimer,
+            onFinish = onFinishTimer,
+            onCancel = onCancelTimer
+        )
 
         Spacer(Modifier.height(12.dp))
 
@@ -155,7 +131,7 @@ fun HomeScreen(state: AppState, onAdd: () -> Unit, onSeeAll: () -> Unit) {
             StatCard("${state.streak}", "天", "连续打卡", Modifier.weight(1f))
             StatCard("${state.thisWeekCount}", "次", "本周次数", Modifier.weight(1f))
             StatCard(
-                if (state.avgType7 == 0f) "—" else String.format("%.1f", state.avgType7),
+                if (state.avgType7 == 0f) "—" else String.format(java.util.Locale.US, "%.1f", state.avgType7),
                 if (state.avgType7 == 0f) "" else "型",
                 "平均分型",
                 Modifier.weight(1f)
@@ -172,6 +148,168 @@ fun HomeScreen(state: AppState, onAdd: () -> Unit, onSeeAll: () -> Unit) {
 
         Spacer(Modifier.height(28.dp))
     }
+}
+
+@Composable
+private fun HeroCard(
+    running: Boolean,
+    todayCount: Int,
+    onAdd: () -> Unit,
+    onStart: () -> Unit,
+    onFinish: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                if (running) {
+                    Brush.linearGradient(
+                        listOf(Color(0xFFFFF0E4), Color(0xFFFDE0CE), Color(0xFFF8D2BB))
+                    )
+                } else {
+                    Brush.linearGradient(
+                        listOf(Color(0xFFFFF4E2), Color(0xFFFDE8D3), Color(0xFFF7DEC7))
+                    )
+                }
+            )
+            .border(1.dp, Color(0x148B5E3C), RoundedCornerShape(28.dp))
+            .padding(18.dp)
+    ) {
+        Column {
+            if (running) {
+                TimingBody(onFinish = onFinish, onCancel = onCancel)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "TODAY",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFFB5834E),
+                            letterSpacing = 1.5.sp
+                        )
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            text = if (todayCount == 0) "今天还没\n记录便便哦" else "今天已记录\n${todayCount} 次",
+                            fontSize = 21.sp,
+                            lineHeight = 27.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Ink
+                        )
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            text = "按下计时，拉完再挑形状；\n忘了也没关系，可以补记。",
+                            fontSize = 11.sp,
+                            lineHeight = 17.sp,
+                            color = Color(0xFF8C6B4C)
+                        )
+                    }
+                    FloatingMascot()
+                }
+                Spacer(Modifier.height(14.dp))
+                PrimaryButton(
+                    text = "开始计时",
+                    onClick = onStart,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "直接记录，不计时",
+                    fontSize = 11.sp,
+                    color = Color(0xFF9A7A5C),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onAdd() }
+                        .padding(vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimingBody(onFinish: () -> Unit, onCancel: () -> Unit) {
+    val sec = rememberTickingSeconds()
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PulseDot()
+        Spacer(Modifier.width(7.dp))
+        Text(
+            "计时中",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Coral,
+            letterSpacing = 1.5.sp
+        )
+    }
+    Spacer(Modifier.height(10.dp))
+    Text(
+        text = PoopTimer.format(sec),
+        fontSize = 46.sp,
+        lineHeight = 52.sp,
+        fontWeight = FontWeight.ExtraBold,
+        color = Ink,
+        letterSpacing = 1.sp
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+        text = "可以锁屏、切出去，计时不会断",
+        fontSize = 11.sp,
+        color = Color(0xFF8C6B4C)
+    )
+    Spacer(Modifier.height(16.dp))
+    PrimaryButton(
+        text = "结束并记录",
+        onClick = onFinish,
+        modifier = Modifier.fillMaxWidth(),
+        showPlus = false
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text = "取消这次计时",
+        fontSize = 11.sp,
+        color = Color(0xFF9A7A5C),
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCancel() }
+            .padding(vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun rememberTickingSeconds(): Int {
+    var sec by remember { mutableIntStateOf(PoopTimer.elapsedSec()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            sec = PoopTimer.elapsedSec()
+            delay(500)
+        }
+    }
+    return sec
+}
+
+@Composable
+private fun PulseDot() {
+    val transition = rememberInfiniteTransition(label = "pulse")
+    val a by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "alpha"
+    )
+    Box(
+        Modifier
+            .size(8.dp)
+            .clip(CircleShape)
+            .background(Coral.copy(alpha = a))
+    )
 }
 
 @Composable
@@ -231,7 +369,15 @@ fun PoopRow(entry: PoopEntry, trailing: @Composable (() -> Unit)? = null) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "${humanTime(entry.time)} · ${entry.feeling}",
+                    text = buildString {
+                        append(humanTime(entry.time))
+                        append(" · ")
+                        append(entry.feeling)
+                        if (entry.durationSec > 0) {
+                            append(" · 用时 ")
+                            append(PoopTimer.humanDuration(entry.durationSec))
+                        }
+                    },
                     fontSize = 10.5.sp,
                     color = Ink3
                 )

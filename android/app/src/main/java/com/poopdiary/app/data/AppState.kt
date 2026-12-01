@@ -23,14 +23,16 @@ class AppState(private val store: Store) {
         type: Int,
         color: String,
         feeling: String,
-        time: Long = System.currentTimeMillis()
+        time: Long = System.currentTimeMillis(),
+        durationSec: Int = 0
     ): PoopEntry {
         val e = PoopEntry(
             id = System.currentTimeMillis(),
             time = time,
             type = type,
             color = color,
-            feeling = feeling
+            feeling = feeling,
+            durationSec = durationSec
         )
         poops.add(e)
         poops.sortByDescending { it.time }

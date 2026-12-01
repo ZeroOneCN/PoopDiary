@@ -1,6 +1,11 @@
 package com.poopdiary.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,7 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.poopdiary.app.data.AppState
+import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.bristolOf
+import com.poopdiary.app.service.TimerService
 import com.poopdiary.app.ui.screens.FoodScreen
 import com.poopdiary.app.ui.screens.HomeScreen
 import com.poopdiary.app.ui.screens.InsightScreen
@@ -43,6 +51,30 @@ private val TABS = listOf("首页", "记录", "饮食", "趋势")
 fun RootScreen(state: AppState) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
+
+    // 计时结束（通知 / 悬浮岛 / App 内）都会把用时写进 pendingSeconds，这里跳去记录页
+    val pending = PoopTimer.pendingSeconds.value
+    LaunchedEffect(pending) {
+        if (pending > 0) tab = 1
+    }
+
+    val permLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        // 允许与否都继续，前台服务本身不依赖通知权限
+        TimerService.start(ctx)
+    }
+
+    fun startTimer() {
+        val needPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needPermission) {
+            permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            TimerService.start(ctx)
+        }
+    }
 
     Scaffold(
         containerColor = Cream,
@@ -59,13 +91,21 @@ fun RootScreen(state: AppState) {
                 0 -> HomeScreen(
                     state = state,
                     onAdd = { tab = 1 },
-                    onSeeAll = { tab = 3 }
+                    onSeeAll = { tab = 3 },
+                    onStartTimer = { startTimer() },
+                    onFinishTimer = {
+                        TimerService.finishTiming(ctx)
+                        tab = 1
+                    },
+                    onCancelTimer = { TimerService.cancelTiming(ctx) }
                 )
 
                 1 -> LogScreen(
                     state = state,
+                    initialDurationSec = pending,
                     onSaved = { level ->
                         val b = bristolOf(level)
+                        PoopTimer.consumePending()
                         Toast.makeText(ctx, "已记录 ${level} 型 · ${b.title}", Toast.LENGTH_SHORT).show()
                         tab = 0
                     }
