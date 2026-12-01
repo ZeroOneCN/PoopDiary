@@ -45,16 +45,18 @@ object OverlayController {
             val wm = ctx.getSystemService(WindowManager::class.java)
             val density = ctx.resources.displayMetrics.density
             val barHeight = statusBarHeight(ctx)
-            // 宽度卡在状态栏左右图标群之间的空档里，避免被信号/电量压住
-            val widthPx = (138 * density).toInt()
-            // MIUI 把状态栏排在应用悬浮层之上，顶部这一条收不到触摸。
-            // 所以岛要往下探出一截，把内容放到状态栏下沿之外才点得到。
-            // 与状态栏等高、贴合屏幕顶端：正是挖孔所在的位置
-            val v = IslandView(ctx, barHeight, widthPx)
+            // 实测挖孔矩形只有 74px 宽（24.7dp）、居中。胶囊不必做满整条状态栏，
+            // 高度取状态栏的约 72%，宽度刚好收住「图标 + 挖孔 + 等宽数字」。
+            val camW = cutoutWidth(ctx)
+            val widthPx = (108 * density).toInt()
+            val heightPx = (32 * density).toInt()
+            val topOffset = ((barHeight - heightPx) / 2).coerceAtLeast(0)
+
+            val v = IslandView(ctx, widthPx, heightPx, camW)
 
             val params = WindowManager.LayoutParams(
                 widthPx,
-                barHeight,
+                heightPx,
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                     WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 else
@@ -68,7 +70,7 @@ object OverlayController {
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 x = 0
-                y = 0
+                y = topOffset
             }
 
             wm.addView(v, params)
@@ -85,6 +87,20 @@ object OverlayController {
         }
     }
 
+    /** 读真实挖孔宽度，读不到就给个保守值 */
+    private fun cutoutWidth(ctx: Context): Int = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val wctx = ctx.createWindowContext(
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null
+            )
+            val wm = wctx.getSystemService(WindowManager::class.java)
+            val cut = wm.currentWindowMetrics.windowInsets.displayCutout
+            cut?.boundingRects?.firstOrNull()?.width() ?: 0
+        } else 0
+    }.getOrDefault(0).let {
+        if (it > 0) it else (24 * ctx.resources.displayMetrics.density).toInt()
+    }
+
     private fun statusBarHeight(ctx: Context): Int {
         val id = ctx.resources.getIdentifier("status_bar_height", "dimen", "android")
         val h = if (id > 0) ctx.resources.getDimensionPixelSize(id) else 0
@@ -96,8 +112,9 @@ object OverlayController {
 @SuppressLint("ViewConstructor")
 private class IslandView(
     context: Context,
+    private val viewW: Int,
     private val viewH: Int,
-    private val viewW: Int
+    private val camW: Int
 ) : View(context) {
 
     private val d = context.resources.displayMetrics.density
@@ -107,7 +124,7 @@ private class IslandView(
     private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(1f)
-        color = 0xFF4A3728.toInt()
+        color = 0xFF382A1F.toInt()
     }
     private val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFE3C2") }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -117,7 +134,7 @@ private class IslandView(
     }
     private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = dp(15.5f)
+        textSize = dp(12.5f)
         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
     }
 
@@ -158,17 +175,19 @@ private class IslandView(
         canvas.drawRoundRect(rect, r, r, border)
 
         // A 区（摄像头左侧）：图标 + 短文本，对齐小米大岛「图文组件 1」
-        val ix = dp(20f)
-        canvas.drawOval(ix - dp(8f), cy + dp(1f), ix + dp(8f), cy + dp(7f), body)
-        canvas.drawOval(ix - dp(6f), cy - dp(3f), ix + dp(6f), cy + dp(4f), body)
-        canvas.drawOval(ix - dp(4f), cy - dp(8f), ix + dp(4f), cy - dp(2f), body)
-        canvas.drawCircle(ix, cy - dp(10f), dp(1.5f), body)
+        // 图标居中于「左边缘 ~ 挖孔左边界」这段区域，避免左边空一大块
+        val wing = (w - camW) / 2f
+        val ix = wing / 2f
+        canvas.drawOval(ix - dp(6f), cy + dp(0.5f), ix + dp(6f), cy + dp(5f), body)
+        canvas.drawOval(ix - dp(4.5f), cy - dp(2.5f), ix + dp(4.5f), cy + dp(2.5f), body)
+        canvas.drawOval(ix - dp(3f), cy - dp(6f), ix + dp(3f), cy - dp(1.5f), body)
+        canvas.drawCircle(ix, cy - dp(7.5f), dp(1.1f), body)
 
         // B 区（摄像头右侧）：等宽数字，对齐「模版 6 · 等宽数字文本组件」
         val txt = PoopTimer.format(PoopTimer.elapsedSec())
         val tw = timePaint.measureText(txt)
         val tf = timePaint.fontMetrics
-        canvas.drawText(txt, w - dp(11f) - tw, cy - (tf.ascent + tf.descent) / 2f, timePaint)
+        canvas.drawText(txt, w - dp(7f) - tw, cy - (tf.ascent + tf.descent) / 2f, timePaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
