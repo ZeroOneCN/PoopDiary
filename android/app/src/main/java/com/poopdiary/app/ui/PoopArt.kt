@@ -5,19 +5,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 
 /**
  * 卡通便便。全部用 Canvas 手绘，7 个分型各有自己的轮廓和表情，
  * 在任意 dp 下都清晰。坐标系固定为 120 × 120。
+ *
+ * 为了不画成「一张贴纸」，每一块都用竖向渐变做体积，
+ * 底部压一层地面阴影，左上打一块高光。
  */
 @Composable
 fun PoopArt(
@@ -39,15 +45,31 @@ fun PoopArt(
     }
 }
 
-private val C_TOP = Color(0xFF9A6B41)
+private val C_TOP = Color(0xFF9C6D42)
 private val C_MID = Color(0xFF7C4F2E)
-private val C_BOT = Color(0xFF63401F)
+private val C_BOT = Color(0xFF603D1D)
 private val C_INK = Color(0xFF2C231C)
 private val C_CHEEK = Color(0xFFF79C86)
 
-private fun DrawScope.oval(cx: Float, cy: Float, rx: Float, ry: Float, color: Color) {
+private fun lite(c: Color, f: Float) = lerp(c, Color.White, f)
+private fun dark(c: Color, f: Float) = lerp(c, Color.Black, f)
+
+/** 带体积的椭圆：上亮下暗 */
+private fun DrawScope.shadedOval(cx: Float, cy: Float, rx: Float, ry: Float, base: Color) {
+    if (base.alpha < 1f) {
+        drawOval(
+            color = base,
+            topLeft = Offset(cx - rx, cy - ry),
+            size = Size(rx * 2f, ry * 2f)
+        )
+        return
+    }
     drawOval(
-        color = color,
+        brush = Brush.verticalGradient(
+            colors = listOf(lite(base, 0.20f), base, dark(base, 0.16f)),
+            startY = cy - ry,
+            endY = cy + ry
+        ),
         topLeft = Offset(cx - rx, cy - ry),
         size = Size(rx * 2f, ry * 2f)
     )
@@ -62,6 +84,19 @@ private fun DrawScope.stroke(path: Path, color: Color, width: Float) {
         path = path,
         color = color,
         style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    )
+}
+
+/** 落地的软阴影，让图形「坐」在卡片上而不是飘着 */
+private fun DrawScope.groundShadow(rx: Float) {
+    drawOval(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x38000000), Color(0x00000000)),
+            center = Offset(60f, 108f),
+            radius = rx * 1.7f
+        ),
+        topLeft = Offset(60f - rx * 1.7f, 101f),
+        size = Size(rx * 3.4f, 14f)
     )
 }
 
@@ -91,9 +126,21 @@ private fun tipPath(): Path = Path().apply {
 }
 
 private fun DrawScope.tiered(color: Color) {
-    drawPath(tipPath(), color)
-    drawPath(bodyPath(), color)
-    // 层间接缝，给一层薄薄的暗部，避免看起来是一块铁板
+    drawPath(
+        tipPath(),
+        Brush.verticalGradient(
+            listOf(lite(color, 0.24f), dark(color, 0.08f)),
+            startY = 8f, endY = 34f
+        )
+    )
+    drawPath(
+        bodyPath(),
+        Brush.verticalGradient(
+            listOf(lite(color, 0.26f), color, dark(color, 0.24f)),
+            startY = 24f, endY = 104f
+        )
+    )
+
     val seams = Path().apply {
         moveTo(74f, 43f)
         cubicTo(67f, 47f, 53f, 47f, 46f, 43f)
@@ -102,9 +149,21 @@ private fun DrawScope.tiered(color: Color) {
     }
     drawPath(
         seams,
-        Color(0xFF4E3118).copy(alpha = 0.16f),
-        style = Stroke(width = 2.4f, cap = StrokeCap.Round)
+        Color(0xFF3E260F).copy(alpha = 0.22f),
+        style = Stroke(width = 2.6f, cap = StrokeCap.Round)
     )
+
+    clipPath(bodyPath()) {
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.White.copy(alpha = 0.36f), Color.Transparent),
+                center = Offset(44f, 50f),
+                radius = 30f
+            ),
+            topLeft = Offset(20f, 34f),
+            size = Size(54f, 36f)
+        )
+    }
 }
 
 private fun DrawScope.smile(y: Float, half: Float, depth: Float, ink: Color) {
@@ -130,12 +189,14 @@ private fun DrawScope.drawPoop(level: Int, mono: Color?, showFace: Boolean) {
     val ink = mono ?: C_INK
     val face = showFace && mono == null
 
+    if (mono == null) groundShadow(if (level >= 6) 40f else 30f)
+
     when (level) {
         // 1 硬球
         1 -> {
-            oval(33f, 62f, 16.5f, 16.5f, bot)
-            oval(64f, 60f, 13.5f, 13.5f, bot)
-            oval(48f, 36f, 12f, 12f, mid)
+            shadedOval(33f, 62f, 16.5f, 16.5f, bot)
+            shadedOval(64f, 60f, 13.5f, 13.5f, bot)
+            shadedOval(48f, 36f, 12f, 12f, mid)
             if (face) {
                 dot(26f, 57f, 2.9f, ink)
                 dot(40f, 57f, 2.9f, ink)
@@ -145,10 +206,10 @@ private fun DrawScope.drawPoop(level: Int, mono: Color?, showFace: Boolean) {
 
         // 2 结块香肠
         2 -> {
-            oval(48f, 68f, 27f, 11f, bot)
-            oval(29f, 61f, 16f, 13f, mid)
-            oval(49f, 51f, 16f, 14f, mid)
-            oval(68f, 58f, 15f, 13f, mid)
+            shadedOval(48f, 68f, 27f, 11f, bot)
+            shadedOval(29f, 61f, 16f, 13f, mid)
+            shadedOval(49f, 51f, 16f, 14f, mid)
+            shadedOval(68f, 58f, 15f, 13f, mid)
             if (face) {
                 dot(43f, 49f, 2.8f, ink)
                 dot(56f, 49f, 2.8f, ink)
@@ -170,7 +231,7 @@ private fun DrawScope.drawPoop(level: Int, mono: Color?, showFace: Boolean) {
             }
             drawPath(
                 cracks,
-                Color(0xFF4E3118).copy(alpha = 0.4f),
+                Color(0xFF3E260F).copy(alpha = 0.45f),
                 style = Stroke(width = 2.2f, cap = StrokeCap.Round)
             )
             if (face) {
@@ -188,8 +249,8 @@ private fun DrawScope.drawPoop(level: Int, mono: Color?, showFace: Boolean) {
         4 -> {
             tiered(mid)
             if (face) {
-                oval(32f, 82f, 6.4f, 3.8f, C_CHEEK.copy(alpha = 0.5f))
-                oval(88f, 82f, 6.4f, 3.8f, C_CHEEK.copy(alpha = 0.5f))
+                shadedOval(32f, 82f, 6.4f, 3.8f, C_CHEEK.copy(alpha = 0.5f))
+                shadedOval(88f, 82f, 6.4f, 3.8f, C_CHEEK.copy(alpha = 0.5f))
                 dot(47f, 73f, 4.6f, ink)
                 dot(73f, 73f, 4.6f, ink)
                 dot(48.5f, 71.4f, 1.6f, Color(0xFFFFF7EC))
@@ -200,9 +261,9 @@ private fun DrawScope.drawPoop(level: Int, mono: Color?, showFace: Boolean) {
 
         // 5 柔软块状
         5 -> {
-            oval(34f, 64f, 23f, 15f, bot)
-            oval(67f, 66f, 20f, 13f, bot)
-            oval(50f, 48f, 19f, 13f, mid)
+            shadedOval(34f, 64f, 23f, 15f, bot)
+            shadedOval(67f, 66f, 20f, 13f, bot)
+            shadedOval(50f, 48f, 19f, 13f, mid)
             if (face) {
                 dot(44f, 47f, 2.9f, ink)
                 dot(57f, 47f, 2.9f, ink)
@@ -226,9 +287,26 @@ private fun DrawScope.drawPoop(level: Int, mono: Color?, showFace: Boolean) {
                 cubicTo(34f, 93f, 20f, 89f, 13f, 82f)
                 close()
             }
-            drawPath(dome, mid)
-            oval(24f, 90f, 7f, 4f, mid)
-            oval(72f, 92f, 9f, 4.5f, mid)
+            drawPath(
+                dome,
+                Brush.verticalGradient(
+                    listOf(lite(mid, 0.24f), mid, dark(mid, 0.22f)),
+                    startY = 32f, endY = 94f
+                )
+            )
+            shadedOval(24f, 90f, 7f, 4f, mid)
+            shadedOval(72f, 92f, 9f, 4.5f, mid)
+            clipPath(dome) {
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.32f), Color.Transparent),
+                        center = Offset(38f, 52f),
+                        radius = 34f
+                    ),
+                    topLeft = Offset(14f, 38f),
+                    size = Size(56f, 34f)
+                )
+            }
             if (face) {
                 dot(41f, 58f, 2.9f, ink)
                 dot(59f, 58f, 2.9f, ink)
@@ -238,15 +316,15 @@ private fun DrawScope.drawPoop(level: Int, mono: Color?, showFace: Boolean) {
 
         // 7 水样
         else -> {
-            oval(50f, 78f, 43f, 14f, mid.copy(alpha = 0.42f))
-            oval(50f, 76f, 32f, 10f, mid.copy(alpha = 0.82f))
-            oval(50f, 74f, 18f, 6.5f, bot)
+            shadedOval(50f, 78f, 43f, 14f, Color(0xFF7C4F2E).copy(alpha = 0.42f))
+            shadedOval(50f, 76f, 32f, 10f, Color(0xFF7C4F2E).copy(alpha = 0.82f))
+            shadedOval(50f, 74f, 18f, 6.5f, bot)
 
             val ripples = Path().apply {
                 moveTo(6f, 68f); cubicTo(10f, 64f, 17f, 64f, 21f, 68f)
                 moveTo(79f, 68f); cubicTo(83f, 64f, 90f, 64f, 94f, 68f)
             }
-            drawPath(ripples, mid.copy(alpha = 0.5f), style = Stroke(width = 2f, cap = StrokeCap.Round))
+            drawPath(ripples, Color(0xFF7C4F2E).copy(alpha = 0.5f), style = Stroke(width = 2f, cap = StrokeCap.Round))
 
             if (face) {
                 val x = Path().apply {
