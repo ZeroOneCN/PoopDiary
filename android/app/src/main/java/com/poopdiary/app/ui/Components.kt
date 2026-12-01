@@ -1,0 +1,327 @@
+package com.poopdiary.app.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun AppCard(
+    modifier: Modifier = Modifier,
+    padding: Dp = 16.dp,
+    shape: Dp = 22.dp,
+    color: Color = CardBg,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(shape),
+        color = color,
+        border = BorderStroke(1.dp, Line.copy(alpha = 0.7f))
+    ) {
+        Column(modifier = Modifier.padding(padding), content = content)
+    }
+}
+
+@Composable
+fun SectionHeader(
+    title: String,
+    action: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Ink,
+            modifier = Modifier.weight(1f)
+        )
+        if (action != null) {
+            Text(
+                text = action,
+                fontSize = 11.sp,
+                color = Ink3,
+                modifier = Modifier.clickable(enabled = onAction != null) { onAction?.invoke() }
+            )
+        }
+    }
+}
+
+/** 胶囊按钮（时间 / 用时 / 量） */
+@Composable
+fun Pill(
+    text: String,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    Surface(
+        shape = RoundedCornerShape(13.dp),
+        color = if (selected) Color(0xFFFBEEDD) else CardBg,
+        border = BorderStroke(1.dp, if (selected) Color(0xFFF0D5B4) else Line),
+        modifier = Modifier.clickable(enabled = onClick != null) { onClick?.invoke() }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) BrownDeep else Ink2
+            )
+        }
+    }
+}
+
+/** 补充信息选项 */
+@Composable
+fun Chip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(11.dp),
+        color = if (selected) Color(0xFFFBEEDD) else Color(0xFFF7F1E7),
+        border = BorderStroke(1.dp, if (selected) Color(0xFFF0D5B4) else Color.Transparent),
+        modifier = Modifier.clickable { onClick() }
+    ) {
+        Text(
+            text = text,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (selected) BrownDeep else Ink2,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+fun TagBadge(text: String, bg: Color, fg: Color) {
+    Surface(shape = RoundedCornerShape(99.dp), color = bg) {
+        Text(
+            text = text,
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = fg,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+fun StatCard(value: String, unit: String, label: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = CardBg,
+        border = BorderStroke(1.dp, Line.copy(alpha = 0.7f))
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = value,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Ink
+                )
+                if (unit.isNotEmpty()) {
+                    Text(
+                        text = unit,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Ink3,
+                        modifier = Modifier.padding(start = 1.dp, bottom = 2.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(text = label, fontSize = 10.sp, color = Ink3)
+        }
+    }
+}
+
+/** 自绘线性图标，避免引入 material-icons 依赖 */
+@Composable
+fun NavIcon(kind: Int, tint: Color, sizeDp: Dp = 21.dp) {
+    Canvas(Modifier.size(sizeDp)) {
+        val s = this.size.minDimension / 22f
+        val w = 1.9f
+        val style = Stroke(width = w * s, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        fun p(build: Path.() -> Unit): Path = Path().apply {
+            build()
+        }
+
+        when (kind) {
+            // 首页
+            0 -> {
+                val path = p {
+                    moveTo(3f * s, 10.2f * s)
+                    lineTo(11f * s, 3.5f * s)
+                    lineTo(19f * s, 10.2f * s)
+                    lineTo(19f * s, 18.6f * s)
+                    lineTo(13.8f * s, 18.6f * s)
+                    lineTo(13.8f * s, 13.3f * s)
+                    lineTo(8.2f * s, 13.3f * s)
+                    lineTo(8.2f * s, 18.6f * s)
+                    lineTo(3f * s, 18.6f * s)
+                    close()
+                }
+                drawPath(path, tint, style = style)
+            }
+            // 记录（加号）
+            1 -> {
+                drawCircle(tint, radius = 7.6f * s, center = Offset(11f * s, 11f * s), style = style)
+                drawLine(tint, Offset(11f * s, 7.4f * s), Offset(11f * s, 14.6f * s), w * s, StrokeCap.Round)
+                drawLine(tint, Offset(7.4f * s, 11f * s), Offset(14.6f * s, 11f * s), w * s, StrokeCap.Round)
+            }
+            // 饮食（碗）
+            2 -> {
+                val bowl = p {
+                    moveTo(3f * s, 10.5f * s)
+                    lineTo(19f * s, 10.5f * s)
+                    cubicTo(19f * s, 15f * s, 15.4f * s, 18.4f * s, 11f * s, 18.4f * s)
+                    cubicTo(6.6f * s, 18.4f * s, 3f * s, 15f * s, 3f * s, 10.5f * s)
+                    close()
+                }
+                drawPath(bowl, tint, style = style)
+                val steam = p {
+                    moveTo(8f * s, 7.4f * s)
+                    cubicTo(8f * s, 6f * s, 9f * s, 5.4f * s, 9f * s, 4.2f * s)
+                    moveTo(13f * s, 7.4f * s)
+                    cubicTo(13f * s, 6f * s, 14f * s, 5.4f * s, 14f * s, 4.2f * s)
+                }
+                drawPath(steam, tint, style = style)
+            }
+            // 趋势（柱状）
+            else -> {
+                val bars = p {
+                    moveTo(4.5f * s, 17f * s); lineTo(4.5f * s, 9.5f * s)
+                    moveTo(9.5f * s, 17f * s); lineTo(9.5f * s, 5.5f * s)
+                    moveTo(14.5f * s, 17f * s); lineTo(14.5f * s, 12f * s)
+                    moveTo(19.5f * s, 17f * s); lineTo(19.5f * s, 8f * s)
+                }
+                drawPath(bars, tint, style = Stroke(width = w * s, cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+
+/** 通用小标题 */
+@Composable
+fun FieldLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 10.5.sp,
+        fontWeight = FontWeight.ExtraBold,
+        color = Ink3,
+        modifier = Modifier.padding(bottom = 9.dp)
+    )
+}
+
+@Composable
+fun HSpacer(w: Dp) = Spacer(Modifier.width(w))
+
+@Composable
+fun VSpacer(h: Dp) = Spacer(Modifier.height(h))
+
+@Composable
+fun DividerLine(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Line)
+    )
+}
+
+@Composable
+fun RowChips(items: List<String>, selected: String, onSelect: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        items.forEach { item ->
+            Chip(text = item, selected = item == selected) { onSelect(item) }
+        }
+    }
+}
+
+/** 主行动按钮（棕色渐变） */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 50.dp,
+    showPlus: Boolean = true
+) {
+    Box(
+        modifier = modifier
+            .height(height)
+            .clip(RoundedCornerShape(17.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF9E6C45), Color(0xFF7A4F30))
+                )
+            )
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (showPlus) {
+                Canvas(Modifier.size(16.dp)) {
+                    val s = size.minDimension / 16f
+                    drawLine(Color(0xFFFFF7EC), Offset(8f * s, 3f * s), Offset(8f * s, 13f * s), 2.2f * s, StrokeCap.Round)
+                    drawLine(Color(0xFFFFF7EC), Offset(3f * s, 8f * s), Offset(13f * s, 8f * s), 2.2f * s, StrokeCap.Round)
+                }
+                HSpacer(8.dp)
+            }
+            Text(
+                text = text,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFFFFF7EC)
+            )
+        }
+    }
+}

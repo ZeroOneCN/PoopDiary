@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>便便日记 Poop Diary · 设计稿 v0.1</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --cream:#F3ECE2;
+    --card:#FFFCF7;
+    --ink:#2C231C;
+    --ink2:#6E6259;
+    --ink3:#A2948A;
+    --brown:#8B5E3C;
+    --brownD:#6B462B;
+    --amber:#E8A34B;
+    --mint:#5FBF9A;
+    --coral:#F07A56;
+    --line:#EDE3D6;
+  }
+  body{
+    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1100px 520px at 12% -8%, #FFF7EA 0%, transparent 62%),
+      radial-gradient(900px 480px at 88% -4%, #E9F6F0 0%, transparent 58%),
+      var(--cream);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding:0 0 80px;
+  }
+  /* ---------- 画板头部 ---------- */
+  .board-head{
+    max-width:1360px;margin:0 auto;padding:52px 48px 10px;
+    display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;
+  }
+  .bh-l h1{font-size:30px;letter-spacing:-.5px;font-weight:800}
+  .bh-l h1 span{color:var(--brown)}
+  .bh-l p{margin-top:8px;font-size:13.5px;color:var(--ink2);line-height:1.7;max-width:560px}
+  .badges{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .badge{font-size:11.5px;padding:6px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--ink2);box-shadow:0 6px 14px -12px rgba(80,55,35,.5)}
+  .badge b{color:var(--brown)}
+  .ver{font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink3);letter-spacing:.5px;text-align:right;line-height:1.9}
+  .ver i{font-style:normal;color:var(--brown);font-weight:700}
+
+  /* ---------- 手机排列 ---------- */
+  .board{
+    display:flex;gap:46px;align-items:flex-start;
+    padding:34px 48px 30px;overflow-x:auto;scrollbar-width:thin;
+  }
+  .board::-webkit-scrollbar{height:8px}
+  .board::-webkit-scrollbar-thumb{background:#D9C9B6;border-radius:99px}
+  .board::-webkit-scrollbar-track{background:transparent}
+  .col{flex:0 0 auto}
+  .col-cap{
+    display:flex;align-items:center;gap:9px;margin-bottom:14px;padding-left:6px;
+    font-size:11.5px;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink3);letter-spacing:.8px;
+  }
+  .col-cap b{color:var(--brown);font-size:13px}
+  .col-cap em{font-style:normal;font-family:inherit;color:var(--ink2);font-size:12px;letter-spacing:0}
+
+  .phone{
+    width:390px;height:844px;border-radius:48px;padding:10px;
+    background:linear-gradient(160deg,#3A2E26,#1B1512 55%,#2A211C);
+    box-shadow:
+      0 40px 70px -38px rgba(60,40,25,.62),
+      0 0 0 1px rgba(255,255,255,.06) inset,
+      0 2px 0 rgba(255,255,255,.14) inset;
+    position:relative;
+  }
+  .phone::after{
+    content:"";position:absolute;left:50%;transform:translateX(-50%);
+    bottom:16px;width:124px;height:4px;border-radius:99px;background:rgba(255,255,255,.22);
+  }
+  .screen{
+    width:100%;height:100%;border-radius:39px;overflow:hidden;position:relative;
+    background:#FBF6EF;display:flex;flex-direction:column;
+  }
+  /* 刘海 */
+  .notch{
+    position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:126px;height:28px;background:#1B1512;border-radius:0 0 18px 18px;z-index:20;
+  }
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:15px 26px 4px;font-size:12px;font-weight:800;letter-spacing:.3px;
+  }
+  .sb-r{display:flex;align-items:center;gap:5px}
+  .sb-r i{display:block;width:16px;height:9px;border-radius:2px;background:#2C231C;opacity:.85}
+  .sb-r u{display:block;width:9px;height:9px;border-radius:50%;background:#2C231C;opacity:.55}
+  .sb-r s{display:block;width:22px;height:10px;border-radius:3px;border:1.5px solid #2C231C;opacity:.8;text-decoration:none}
+
+  .sbody{flex:1;overflow-y:auto;padding:6px 18px 104px;scrollbar-width:none}
+  .sbody::-webkit-scrollbar{width:0;display:none}
+
+  /* ---------- 通用组件 ---------- */
+  .card{background:var(--card);border-radius:22px;padding:16px;border:1px solid rgba(139,94,60,.08);
+        box-shadow:0 12px 26px -22px rgba(80,55,35,.75)}
+  .sec-t{display:flex;align-items:center;justify-content:space-between;margin:20px 4px 10px}
+  .sec-t h3{font-size:14px;font-weight:800;letter-spacing:-.2px}
+  .sec-t a{font-size:11px;color:var(--ink3);text-decoration:none}
+  .muted{color:var(--ink3)}
+
+  /* 顶部导航 */
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 10px}
+  .nav h2{font-size:19px;font-weight:800;letter-spacing:-.4px}
+  .nav .sub{font-size:11px;color:var(--ink3);margin-top:2px}
+  .avatar{width:38px;height:38px;border-radius:14px;background:linear-gradient(150deg,#FFD9A8,#F6B97C);
+          display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#7A4F30;
+          box-shadow:0 8px 16px -12px rgba(180,120,60,.9)}
+  .icon-btn{width:36px;height:36px;border-radius:12px;background:#fff;border:1px solid var(--line);
+            display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+
+  /* 首页 Hero */
+  .hero{position:relative;border-radius:28px;padding:20px 18px 18px;overflow:hidden;
+        background:linear-gradient(155deg,#FFF4E2 0%,#FDE8D3 52%,#F7DEC7 100%);
+        border:1px solid rgba(139,94,60,.1)}
+  .hero .bub{position:absolute;border-radius:50%;background:rgba(255,255,255,.5)}
+  .hero .b1{width:120px;height:120px;right:-34px;top:-40px}
+  .hero .b2{width:70px;height:70px;right:52px;bottom:-30px;background:rgba(255,255,255,.35)}
+  .hero .b3{width:26px;height:26px;left:132px;top:16px;background:rgba(255,255,255,.55)}
+  .hero-in{position:relative;display:flex;gap:6px;align-items:center}
+  .hero-txt{flex:1;min-width:0}
+  .hero-txt .k{font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:#B5834E}
+  .hero-txt h2{font-size:20px;font-weight:800;margin:7px 0 6px;letter-spacing:-.5px;line-height:1.25}
+  .hero-txt p{font-size:11.5px;color:#8C6B4C;line-height:1.6;max-width:170px}
+  .mascot{width:118px;height:118px;flex:0 0 auto;position:relative;animation:bob 3.4s ease-in-out infinite;
+          filter:drop-shadow(0 14px 16px rgba(140,95,55,.28))}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+  .mascot .spark{position:absolute;animation:tw 2.6s ease-in-out infinite}
+  @keyframes tw{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+
+  .btn{
+    margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px;
+    height:50px;border-radius:17px;font-size:15px;font-weight:800;letter-spacing:.2px;
+    color:#FFF7EC;background:linear-gradient(180deg,#9E6C45,#7A4F30);
+    box-shadow:0 14px 22px -14px rgba(122,79,48,.95),0 1px 0 rgba(255,255,255,.22) inset;
+    position:relative;z-index:2;
+  }
+
+  /* 统计三联 */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .st{background:var(--card);border:1px solid rgba(139,94,60,.08);border-radius:18px;padding:12px 8px;text-align:center;
+      box-shadow:0 10px 20px -20px rgba(80,55,35,.9)}
+  .st b{display:block;font-size:19px;font-weight:800;letter-spacing:-.5px}
+  .st b i{font-style:normal;font-size:10px;font-weight:700;color:var(--ink3);margin-left:1px}
+  .st span{display:block;font-size:10px;color:var(--ink3);margin-top:4px}
+
+  /* 记录列表 */
+  .row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);
+       border:1px solid rgba(139,94,60,.08);border-radius:18px;margin-bottom:9px;
+       box-shadow:0 10px 20px -20px rgba(80,55,35,.9)}
+  .row .ic{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .row .tx{flex:1;min-width:0}
+  .row .tx b{display:block;font-size:12.5px;font-weight:800}
+  .row .tx span{display:block;font-size:10.5px;color:var(--ink3);margin-top:3px}
+  .tag{font-size:9.5px;font-weight:800;padding:4px 9px;border-radius:99px;white-space:nowrap}
+  .t-mint{background:#E7F7F0;color:#3E9472}
+  .t-amber{background:#FDF0DC;color:#B57C2A}
+  .t-coral{background:#FDECE6;color:#D45F3C}
+  .t-grey{background:#F2EDE6;color:#8A7E72}
+
+  /* 底部 tab */
+  .tabbar{
+    position:absolute;left:12px;right:12px;bottom:12px;height:70px;border-radius:24px;
+    background:rgba(255,252,247,.94);backdrop-filter:blur(16px);
+    border:1px solid var(--line);display:flex;box-shadow:0 18px 34px -20px rgba(80,55,35,.7);z-index:10;
+  }
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+       font-size:9.5px;font-weight:700;color:var(--ink3);position:relative}
+  .tab.on{color:var(--brownD)}
+  .tab.on::before{content:"";position:absolute;top:9px;width:34px;height:26px;border-radius:11px;background:#FBEEDD;z-index:-1}
+  .tab svg{width:21px;height:21px}
+
+  /* ---------- 记录页 ---------- */
+  .pillrow{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+  .pillrow::-webkit-scrollbar{display:none}
+  .pill{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:13px;
+        background:#fff;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink2)}
+  .pill b{font-weight:800;color:var(--brownD)}
+  .pill.on{background:#FBEEDD;border-color:#F0D5B4;color:var(--brownD)}
+
+  .grades{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .g{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:12px 12px 11px;position:relative;
+     transition:.18s}
+  .g:hover{transform:translateY(-2px);box-shadow:0 16px 26px -22px rgba(80,55,35,.9)}
+  .g .ic{height:50px;display:flex;align-items:center;justify-content:center}
+  .g .num{position:absolute;top:10px;left:12px;font-size:9.5px;font-weight:800;color:var(--ink3);
+          font-family:ui-monospace,monospace;letter-spacing:.5px}
+  .g h4{font-size:12.5px;font-weight:800;margin:7px 0 3px;letter-spacing:-.2px}
+  .g p{font-size:9.5px;color:var(--ink3);line-height:1.4;height:26px;overflow:hidden}
+  .g .tag{display:inline-block;margin-top:8px}
+  .g.on{border-color:var(--mint);background:#F3FBF7;box-shadow:0 0 0 3.5px rgba(95,191,154,.16);}
+  .g.on .num{color:#3E9472}
+  .g .best{position:absolute;top:-8px;right:10px;font-size:9px;font-weight:800;color:#fff;
+           background:linear-gradient(180deg,#6FCBA5,#4FAF89);padding:3px 8px;border-radius:99px;
+           box-shadow:0 6px 12px -8px rgba(79,175,137,.9)}
+  .g.wide{grid-column:1 / -1;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 14px}
+  .g.wide .ic{height:auto;width:56px;flex:0 0 auto}
+  .g.wide h4{margin-top:0}
+  .g.wide p{height:auto}
+  .g.wide .tag{margin-top:6px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+  .chip{font-size:11px;font-weight:700;padding:7px 12px;border-radius:11px;background:#F7F1E7;color:var(--ink2);
+        border:1px solid transparent}
+  .chip.on{background:#FBEEDD;border-color:#F0D5B4;color:var(--brownD)}
+
+  .savebar{
+    position:absolute;left:12px;right:12px;bottom:12px;height:76px;border-radius:24px;
+    background:rgba(255,252,247,.95);backdrop-filter:blur(16px);border:1px solid var(--line);
+    display:flex;align-items:center;gap:12px;padding:0 12px;
+    box-shadow:0 18px 34px -20px rgba(80,55,35,.7);z-index:10;
+  }
+  .savebar .ghost{width:54px;height:52px;border-radius:16px;background:#F7F1E7;display:flex;
+                  align-items:center;justify-content:center;color:var(--ink2)}
+  .savebar .go{flex:1;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;
+               font-size:15px;font-weight:800;color:#FFF7EC;background:linear-gradient(180deg,#9E6C45,#7A4F30);
+               box-shadow:0 14px 22px -14px rgba(122,79,48,.95)}
+
+  /* ---------- 饮食页 ---------- */
+  .macro{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:2px}
+  .mc{background:var(--card);border:1px solid rgba(139,94,60,.08);border-radius:16px;padding:11px 10px;text-align:center}
+  .mc b{display:block;font-size:15px;font-weight:800;letter-spacing:-.3px}
+  .mc span{display:block;font-size:9.5px;color:var(--ink3);margin-top:3px}
+  .mc .bar{height:4px;border-radius:99px;background:#F1E8DA;margin-top:8px;overflow:hidden}
+  .mc .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7FCBAA,#5FBF9A)}
+  .mc.warn .bar i{background:linear-gradient(90deg,#F7B37A,#F07A56)}
+
+  .tl{position:relative;padding-left:26px;margin-top:4px}
+  .tl::before{content:"";position:absolute;left:7px;top:10px;bottom:14px;width:2px;background:
+    repeating-linear-gradient(180deg,#E8DACA 0 5px,transparent 5px 10px)}
+  .tli{position:relative;margin-bottom:12px}
+  .tli::before{content:"";position:absolute;left:-24px;top:16px;width:12px;height:12px;border-radius:50%;
+    background:#fff;border:2.5px solid #DCC8AE}
+  .tli.hot::before{border-color:#F07A56;background:#FDECE6}
+  .tli .meal{font-size:10px;font-weight:800;color:var(--ink3);letter-spacing:.6px;margin-bottom:6px;
+             display:flex;align-items:center;gap:8px}
+  .tli .meal u{text-decoration:none;color:var(--ink3);font-weight:700;font-family:ui-monospace,monospace;font-size:10px}
+  .food{background:var(--card);border:1px solid rgba(139,94,60,.08);border-radius:16px;padding:11px 13px;
+        box-shadow:0 10px 20px -20px rgba(80,55,35,.9)}
+  .food .l1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .food .l1 b{font-size:12.5px;font-weight:800}
+  .food .l1 span{font-size:10px;color:var(--ink3);font-family:ui-monospace,monospace}
+  .food .l2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .mini{font-size:9px;font-weight:800;padding:3px 8px;border-radius:99px;background:#F4EDE2;color:#9A8776}
+  .food.add{border:1.5px dashed #DFCFBB;background:transparent;box-shadow:none;text-align:center;
+            font-size:12px;font-weight:800;color:#B7A492;padding:14px}
+
+  .corr{border-radius:20px;padding:15px;background:linear-gradient(150deg,#FFF2E6,#FDE6DA);
+        border:1px solid rgba(240,122,86,.18);margin-top:14px}
+  .corr .hd{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .corr .hd b{font-size:12px;font-weight:800;color:#C15A38}
+  .corr .hd em{font-style:normal;font-size:9px;font-weight:800;color:#fff;background:#F07A56;padding:2px 7px;border-radius:99px}
+  .corr p{font-size:11px;line-height:1.65;color:#8E5C46}
+  .corr p b{color:#C15A38}
+
+  /* ---------- 趋势页 ---------- */
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+  .wd{text-align:center;border-radius:14px;padding:8px 2px 9px;background:#FBF6EF}
+  .wd.today{background:#FBEEDD;box-shadow:0 0 0 1.5px #F0D5B4 inset}
+  .wd .ic{height:34px;display:flex;align-items:center;justify-content:center}
+  .wd .d{font-size:9px;font-weight:800;color:var(--ink3);margin-top:5px}
+  .wd .dot{width:5px;height:5px;border-radius:50%;margin:5px auto 0}
+  .dist{margin-top:4px}
+  .dl{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .dl .nm{width:34px;font-size:10.5px;font-weight:800;color:var(--ink2);flex:0 0 auto}
+  .dl .track{flex:1;height:9px;border-radius:99px;background:#F2EAE0;overflow:hidden}
+  .dl .track i{display:block;height:100%;border-radius:99px}
+  .dl .vv{width:34px;text-align:right;font-size:10.5px;font-weight:800;color:var(--ink2);flex:0 0 auto}
+  .heat{display:grid;grid-template-columns:repeat(14,1fr);gap:5px;margin-top:4px}
+  .heat i{display:block;padding-top:100%;border-radius:4px;background:#F0E8DC}
+  .h-mint{background:#9BD9C0}
+  .h-mint2{background:#C9EBDE}
+  .h-amber{background:#F3C98A}
+  .h-coral{background:#F6A88C}
+  .insight{border-radius:20px;padding:15px;background:linear-gradient(150deg,#EFF9F4,#E2F4EC);
+           border:1px solid rgba(95,191,154,.22);margin-top:6px}
+  .insight .hd{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+  .insight .hd b{font-size:12px;font-weight:800;color:#3E9472}
+  .insight .hd em{font-style:normal;font-size:9px;font-weight:800;color:#fff;background:#5FBF9A;padding:2px 7px;border-radius:99px}
+  .insight p{font-size:11px;line-height:1.7;color:#457C67}
+
+  /* ---------- 设计说明 ---------- */
+  .spec{max-width:1360px;margin:6px auto 0;padding:26px 48px 10px;display:flex;gap:46px;flex-wrap:wrap;
+        border-top:1px solid rgba(139,94,60,.13)}
+  .spec h4{font-size:10.5px;letter-spacing:1.4px;color:var(--ink3);font-weight:800;margin-bottom:12px;
+           font-family:ui-monospace,monospace}
+  .sw{display:flex;gap:12px;flex-wrap:wrap}
+  .sw div{width:78px}
+  .sw i{display:block;height:52px;border-radius:14px;box-shadow:0 10px 18px -16px rgba(80,55,35,.9)}
+  .sw span{display:block;font-size:10px;color:var(--ink2);margin-top:7px;line-height:1.4}
+  .sw span b{display:block;font-family:ui-monospace,monospace;font-size:9.5px;color:var(--ink3)}
+  .list{font-size:11.5px;color:var(--ink2);line-height:2.05}
+  .list b{color:var(--brownD)}
+
+  @media (max-width:900px){
+    .board{flex-direction:column;align-items:center;padding:24px 18px}
+    .board-head{padding:34px 20px 0}
+    .spec{padding:26px 20px}
+    .ver{text-align:left}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= SVG 卡通便便元件 ================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <!-- 1 硬球 -->
+  <symbol id="p1" viewBox="0 0 100 100">
+    <g fill="#8A6650">
+      <circle cx="33" cy="61" r="16.5"/>
+      <circle cx="63" cy="59" r="13.5"/>
+      <circle cx="48" cy="35" r="11.5"/>
+    </g>
+    <g>
+      <circle cx="27" cy="57" r="2.7" fill="#3A2A20"/>
+      <circle cx="39" cy="57" r="2.7" fill="#3A2A20"/>
+      <path d="M28 69q6-5 12 0" stroke="#3A2A20" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+    </g>
+  </symbol>
+
+  <!-- 2 结块香肠 -->
+  <symbol id="p2" viewBox="0 0 100 100">
+    <g fill="#916A4C">
+      <ellipse cx="29" cy="59" rx="16" ry="13"/>
+      <ellipse cx="49" cy="50" rx="16" ry="14"/>
+      <ellipse cx="67" cy="57" rx="15" ry="13"/>
+      <ellipse cx="48" cy="66" rx="26" ry="11"/>
+    </g>
+    <circle cx="43" cy="48" r="2.7" fill="#3A2A20"/>
+    <circle cx="55" cy="48" r="2.7" fill="#3A2A20"/>
+    <path d="M44 58q5 4 10 0" stroke="#3A2A20" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+  </symbol>
+
+  <!-- 3 有裂纹 -->
+  <symbol id="p3" viewBox="0 0 100 100">
+    <g transform="translate(0,10)">
+      <path fill="#8B5E3C" d="M50 12c10 0 18 6 20 14 8 1 13 6 14 12 7 2 11 7 11 14 0 9-8 15-17 15H22c-9 0-17-6-17-15 0-7 4-12 11-14 1-6 6-11 14-12 2-8 10-14 20-14z"/>
+      <g stroke="#69452C" stroke-width="1.9" stroke-linecap="round" opacity=".5" fill="none">
+        <path d="M30 32c3 4 1 7 4 10"/>
+        <path d="M69 30c-3 4-1 7-4 10"/>
+        <path d="M53 56c3 3 1 6 4 8"/>
+      </g>
+      <circle cx="41" cy="46" r="2.8" fill="#3A2A20"/>
+      <circle cx="59" cy="46" r="2.8" fill="#3A2A20"/>
+      <path d="M43 58q7 5 14 0" stroke="#3A2A20" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    </g>
+  </symbol>
+
+  <!-- 4 完美香蕉便 -->
+  <symbol id="p4" viewBox="0 0 100 100">
+    <g transform="translate(0,10)">
+      <path fill="#8B5E3C" d="M50 12c10 0 18 6 20 14 8 1 13 6 14 12 7 2 11 7 11 14 0 9-8 15-17 15H22c-9 0-17-6-17-15 0-7 4-12 11-14 1-6 6-11 14-12 2-8 10-14 20-14z"/>
+      <ellipse cx="50" cy="26" rx="13" ry="7" fill="#fff" opacity=".14"/>
+      <circle cx="41" cy="45" r="3" fill="#3A2A20"/>
+      <circle cx="59" cy="45" r="3" fill="#3A2A20"/>
+      <circle cx="42.2" cy="43.8" r="1" fill="#fff"/>
+      <circle cx="60.2" cy="43.8" r="1" fill="#fff"/>
+      <path d="M42 55q8 7 16 0" stroke="#3A2A20" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="31" cy="53" rx="5" ry="3.4" fill="#F79C86" opacity=".55"/>
+      <ellipse cx="69" cy="53" rx="5" ry="3.4" fill="#F79C86" opacity=".55"/>
+    </g>
+  </symbol>
+
+  <!-- 5 柔软块状 -->
+  <symbol id="p5" viewBox="0 0 100 100">
+    <g fill="#A87B57">
+      <ellipse cx="35" cy="60" rx="22" ry="14"/>
+      <ellipse cx="65" cy="61" rx="19" ry="12"/>
+      <ellipse cx="50" cy="47" rx="18" ry="12"/>
+    </g>
+    <circle cx="44" cy="46" r="2.7" fill="#3A2A20"/>
+    <circle cx="57" cy="46" r="2.7" fill="#3A2A20"/>
+    <path d="M45 56q6 4 11 0" stroke="#3A2A20" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+  </symbol>
+
+  <!-- 6 糊状 -->
+  <symbol id="p6" viewBox="0 0 100 100">
+    <g transform="translate(0,-4)">
+      <path fill="#B98F6B" d="M14 76C6 70 4 62 8 54 14 42 30 33 50 33 70 33 86 42 92 54c4 8 2 16-6 22z"/>
+      <ellipse cx="26" cy="76" rx="7" ry="4" fill="#B98F6B"/>
+      <ellipse cx="70" cy="77" rx="9" ry="4.5" fill="#B98F6B"/>
+      <circle cx="42" cy="53" r="2.8" fill="#3A2A20"/>
+      <circle cx="59" cy="53" r="2.8" fill="#3A2A20"/>
+      <path d="M43 64q8-5 16 0" stroke="#3A2A20" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+    </g>
+  </symbol>
+
+  <!-- 7 水样 -->
+  <symbol id="p7" viewBox="0 0 100 100">
+    <g transform="translate(0,-8)">
+      <ellipse cx="50" cy="72" rx="42" ry="14" fill="#CBAB8E" opacity=".45"/>
+      <ellipse cx="50" cy="70" rx="31" ry="9.5" fill="#C09B7B" opacity=".85"/>
+      <ellipse cx="50" cy="68" rx="17" ry="6" fill="#B98F6B"/>
+      <g stroke="#C9A98C" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8">
+        <path d="M8 62q7-5 14 0"/>
+        <path d="M78 62q7-5 14 0"/>
+      </g>
+      <g stroke="#3A2A20" stroke-width="2.4" stroke-linecap="round">
+        <path d="M42 65l5 5M47 65l-5 5"/>
+        <path d="M54 65l5 5M59 65l-5 5"/>
+      </g>
+      <path d="M44 75q3-3 6 0t6 0" stroke="#3A2A20" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+    </g>
+  </symbol>
+</defs>
+</svg>
+
+<!-- ================= 头部 ================= -->
+<header class="board-head">
+  <div class="bh-l">
+    <h1>便便日记 <span>Poop Diary</span></h1>
+    <p>用卡通形象把「布里斯托大便分级」变成七只性格不同的小家伙，一键记录 + 饮食追踪 + 关联复查。拉完点一下，比刷手机还快。</p>
+    <div class="badges">
+      <span class="badge">记录 <b>7 级分型</b></span>
+      <span class="badge">饮食 <b>三餐时间轴</b></span>
+      <span class="badge">复查 <b>食物-症状关联</b></span>
+      <span class="badge">主色 <b>#8B5E3C</b></span>
+    </div>
+  </div>
+  <div class="ver">
+    DESIGN DRAFT <i>v0.1</i><br>
+    4 SCREENS / 390 × 844<br>
+    2026.12.01
+  </div>
+</header>
+
+<!-- ================= 四屏 ================= -->
+<main class="board">
+
+  <!-- ============ 01 首页 ============ -->
+  <section class="col">
+    <div class="col-cap"><b>01</b> <em>首页 / 今日</em> Today</div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r"><i></i><u></u><s></s></span>
+        </div>
+
+        <div class="sbody">
+          <div class="nav">
+            <div>
+              <h2>早上好，小满</h2>
+              <div class="sub">12月1日 周二 · 已连续打卡 12 天</div>
+            </div>
+            <div class="avatar">满</div>
+          </div>
+
+          <div class="hero">
+            <div class="bub b1"></div><div class="bub b2"></div><div class="bub b3"></div>
+            <div class="hero-in">
+              <div class="hero-txt">
+                <div class="k">TODAY</div>
+                <h2>今天还没<br>记录便便哦</h2>
+                <p>拉完顺手点一下，<br>身体的小信号就不会漏掉。</p>
+              </div>
+              <div class="mascot">
+                <svg viewBox="0 0 100 100" style="width:100%;height:100%">
+                  <use href="#p4"/>
+                </svg>
+                <svg class="spark" viewBox="0 0 20 20" style="position:absolute;width:16px;height:16px;left:2px;top:8px">
+                  <path d="M10 1l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#FFC94A"/>
+                </svg>
+                <svg class="spark" viewBox="0 0 20 20" style="position:absolute;width:11px;height:11px;right:6px;top:2px;animation-delay:.9s">
+                  <path d="M10 1l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#FFD983"/>
+                </svg>
+              </div>
+            </div>
+            <div class="btn">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#FFF7EC" stroke-width="2.4" stroke-linecap="round">
+                <path d="M10 4v12M4 10h12"/>
+              </svg>
+              记录这一次
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="st"><b>12<i>天</i></b><span>连续打卡</span></div>
+            <div class="st"><b>6<i>次</i></b><span>本周次数</span></div>
+            <div class="st"><b>3.8<i>型</i></b><span>平均分型</span></div>
+          </div>
+
+          <div class="sec-t"><h3>最近记录</h3><a>全部 ›</a></div>
+
+          <div class="row">
+            <div class="ic" style="background:#F3E7D8">
+              <svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p4"/></svg>
+            </div>
+            <div class="tx"><b>香蕉状，很顺</b><span>昨天 08:42 · 用时 3 分钟</span></div>
+            <span class="tag t-mint">理想</span>
+          </div>
+
+          <div class="row">
+            <div class="ic" style="background:#F3E7D8">
+              <svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p6"/></svg>
+            </div>
+            <div class="tx"><b>糊状，来得急</b><span>11月29日 21:10 · 麻辣香锅后</span></div>
+            <span class="tag t-coral">偏稀</span>
+          </div>
+
+          <div class="row">
+            <div class="ic" style="background:#F3E7D8">
+              <svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p3"/></svg>
+            </div>
+            <div class="tx"><b>表面有裂纹</b><span>11月29日 09:05 · 用时 6 分钟</span></div>
+            <span class="tag t-amber">偏干</span>
+          </div>
+
+          <div class="row">
+            <div class="ic" style="background:#F3E7D8">
+              <svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p4"/></svg>
+            </div>
+            <div class="tx"><b>香蕉状，很顺</b><span>11月28日 07:58 · 用时 2 分钟</span></div>
+            <span class="tag t-mint">理想</span>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tab on">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+              <path d="M3 10.2 11 3.5l8 6.7V18a1 1 0 0 1-1 1h-4.5v-5.5h-5V19H4a1 1 0 0 1-1-1z"/>
+            </svg>
+            首页
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7.6"/><path d="M11 7.4v7.2M7.4 11h7.2"/>
+            </svg>
+            记录
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M3 10.5h16c0 4.4-3.6 8-8 8s-8-3.6-8-8z"/><path d="M8 7.4c0-1.4 1-2.2 1-3.4M13 7.4c0-1.4 1-2.2 1-3.4"/>
+            </svg>
+            饮食
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M4 17V9M9 17V5M14 17v-5M19 17v-9"/>
+            </svg>
+            趋势
+          </div>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 记录 ============ -->
+  <section class="col">
+    <div class="col-cap"><b>02</b> <em>记录 / 分级选择</em> Grade</div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r"><i></i><u></u><s></s></span>
+        </div>
+
+        <div class="sbody">
+          <div class="nav">
+            <div>
+              <h2>记录这一次</h2>
+              <div class="sub">今天 12月1日 · 上午 9:40</div>
+            </div>
+            <div class="icon-btn">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M5 5l10 10M15 5L5 15"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="pillrow" style="margin-bottom:14px">
+            <div class="pill on">时间 <b>09:40</b></div>
+            <div class="pill">用时 <b>约 3 分钟</b></div>
+            <div class="pill">量 <b>中等</b></div>
+          </div>
+
+          <div class="sec-t" style="margin-top:0"><h3>挑一个最像的</h3><a>布里斯托分级 ›</a></div>
+
+          <div class="grades">
+            <div class="g">
+              <div class="num">TYPE 1</div>
+              <div class="ic"><svg viewBox="0 0 100 100" style="width:46px;height:46px"><use href="#p1"/></svg></div>
+              <h4>一颗颗硬球</h4>
+              <p>像小石子，很难排出</p>
+              <span class="tag t-amber">便秘</span>
+            </div>
+
+            <div class="g">
+              <div class="num">TYPE 2</div>
+              <div class="ic"><svg viewBox="0 0 100 100" style="width:50px;height:50px"><use href="#p2"/></svg></div>
+              <h4>香肠状结块</h4>
+              <p>成条但一块块黏着</p>
+              <span class="tag t-amber">偏干</span>
+            </div>
+
+            <div class="g">
+              <div class="num">TYPE 3</div>
+              <div class="ic"><svg viewBox="0 0 100 100" style="width:48px;height:48px"><use href="#p3"/></svg></div>
+              <h4>表面有裂纹</h4>
+              <p>成形，但表面干裂</p>
+              <span class="tag t-mint">正常</span>
+            </div>
+
+            <div class="g on">
+              <div class="best">今天最理想</div>
+              <div class="num">TYPE 4</div>
+              <div class="ic"><svg viewBox="0 0 100 100" style="width:50px;height:50px"><use href="#p4"/></svg></div>
+              <h4>光滑香蕉状</h4>
+              <p>柔软顺滑，一冲就走</p>
+              <span class="tag t-mint">理想</span>
+            </div>
+
+            <div class="g">
+              <div class="num">TYPE 5</div>
+              <div class="ic"><svg viewBox="0 0 100 100" style="width:48px;height:48px"><use href="#p5"/></svg></div>
+              <h4>柔软块状</h4>
+              <p>边缘清晰的软块</p>
+              <span class="tag t-grey">偏软</span>
+            </div>
+
+            <div class="g">
+              <div class="num">TYPE 6</div>
+              <div class="ic"><svg viewBox="0 0 100 100" style="width:48px;height:48px"><use href="#p6"/></svg></div>
+              <h4>糊状蓬松</h4>
+              <p>边缘不清，像泥糊</p>
+              <span class="tag t-coral">腹泻</span>
+            </div>
+
+            <div class="g wide">
+              <div class="num">TYPE 7</div>
+              <div class="ic"><svg viewBox="0 0 100 100" style="width:56px;height:56px"><use href="#p7"/></svg></div>
+              <div>
+                <h4>完全水样</h4>
+                <p>没有一点固体，全是水</p>
+                <span class="tag t-coral">严重腹泻</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-t"><h3>补充一点</h3><a>可选</a></div>
+          <div class="card" style="padding:14px">
+            <div style="font-size:10.5px;color:var(--ink3);font-weight:800;margin-bottom:9px">颜色</div>
+            <div class="chips" style="margin-bottom:13px">
+              <span class="chip on">棕色</span>
+              <span class="chip">偏黄</span>
+              <span class="chip">偏绿</span>
+              <span class="chip">深褐</span>
+              <span class="chip">带血丝</span>
+            </div>
+            <div style="font-size:10.5px;color:var(--ink3);font-weight:800;margin-bottom:9px">感受</div>
+            <div class="chips">
+              <span class="chip on">轻松</span>
+              <span class="chip">有点费力</span>
+              <span class="chip">胀气</span>
+              <span class="chip">腹痛</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="savebar">
+          <div class="ghost">
+            <svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M6 11.5l3.5 3.5L16 7"/>
+            </svg>
+          </div>
+          <div class="go">保存记录</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 饮食 ============ -->
+  <section class="col">
+    <div class="col-cap"><b>03</b> <em>饮食 / 吃了什么</em> Food Log</div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r"><i></i><u></u><s></s></span>
+        </div>
+
+        <div class="sbody">
+          <div class="nav">
+            <div>
+              <h2>今天吃了什么</h2>
+              <div class="sub">12月1日 周二 · 已记录 3 餐</div>
+            </div>
+            <div class="icon-btn">
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M10 4v12M4 10h12"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="macro">
+            <div class="mc">
+              <b>12<span style="font-size:9px">g</span></b><span>膳食纤维</span>
+              <div class="bar"><i style="width:42%"></i></div>
+            </div>
+            <div class="mc">
+              <b>1.2<span style="font-size:9px">L</span></b><span>饮水</span>
+              <div class="bar"><i style="width:60%"></i></div>
+            </div>
+            <div class="mc warn">
+              <b>2<span style="font-size:9px">次</span></b><span>辛辣</span>
+              <div class="bar"><i style="width:80%"></i></div>
+            </div>
+          </div>
+
+          <div class="sec-t"><h3>今日时间轴</h3><a>切换日期 ›</a></div>
+
+          <div class="tl">
+            <div class="tli">
+              <div class="meal">早餐 <u>08:12</u></div>
+              <div class="food">
+                <div class="l1"><b>燕麦牛奶 · 蓝莓 · 水煮蛋</b><span>320 kcal</span></div>
+                <div class="l2"><span class="mini">乳制品</span><span class="mini">高纤</span></div>
+              </div>
+            </div>
+
+            <div class="tli hot">
+              <div class="meal">午餐 <u>12:30</u></div>
+              <div class="food">
+                <div class="l1"><b>麻辣香锅 · 冰美式</b><span>780 kcal</span></div>
+                <div class="l2">
+                  <span class="mini" style="background:#FDECE6;color:#D45F3C">辛辣</span>
+                  <span class="mini" style="background:#FDECE6;color:#D45F3C">冰饮</span>
+                  <span class="mini" style="background:#FDECE6;color:#D45F3C">高油</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tli">
+              <div class="meal">加餐 <u>15:40</u></div>
+              <div class="food">
+                <div class="l1"><b>无糖酸奶</b><span>120 kcal</span></div>
+                <div class="l2"><span class="mini">乳制品</span><span class="mini">益生菌</span></div>
+              </div>
+            </div>
+
+            <div class="tli">
+              <div class="meal">晚餐 <u>未记录</u></div>
+              <div class="food add">＋ 添加晚餐</div>
+            </div>
+          </div>
+
+          <div class="corr">
+            <div class="hd"><b>发现一次关联</b><em>近 7 天</em></div>
+            <p>你最近 <b>2 次</b> 出现 <b>6 型糊状便</b>，都在吃「辛辣 + 冰饮」后 4 小时内。下次想吃的话，试试把冰饮换成常温。</p>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+              <path d="M3 10.2 11 3.5l8 6.7V18a1 1 0 0 1-1 1h-4.5v-5.5h-5V19H4a1 1 0 0 1-1-1z"/>
+            </svg>
+            首页
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7.6"/><path d="M11 7.4v7.2M7.4 11h7.2"/>
+            </svg>
+            记录
+          </div>
+          <div class="tab on">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M3 10.5h16c0 4.4-3.6 8-8 8s-8-3.6-8-8z"/><path d="M8 7.4c0-1.4 1-2.2 1-3.4M13 7.4c0-1.4 1-2.2 1-3.4"/>
+            </svg>
+            饮食
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M4 17V9M9 17V5M14 17v-5M19 17v-9"/>
+            </svg>
+            趋势
+          </div>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 趋势 ============ -->
+  <section class="col">
+    <div class="col-cap"><b>04</b> <em>趋势 / 复查</em> Insight</div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r"><i></i><u></u><s></s></span>
+        </div>
+
+        <div class="sbody">
+          <div class="nav">
+            <div>
+              <h2>这一周的样子</h2>
+              <div class="sub">11月25日 – 12月1日 · 共 6 次记录</div>
+            </div>
+            <div class="icon-btn">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 6h12M4 10h12M4 14h8"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="card" style="padding:14px 12px">
+            <div class="week">
+              <div class="wd"><div class="ic"><svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p4"/></svg></div><div class="d">25</div><div class="dot h-mint" style="background:#5FBF9A"></div></div>
+              <div class="wd"><div class="ic"><svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p3"/></svg></div><div class="d">26</div><div class="dot" style="background:#8B5E3C"></div></div>
+              <div class="wd"><div class="ic"><svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p6"/></svg></div><div class="d">27</div><div class="dot" style="background:#F07A56"></div></div>
+              <div class="wd"><div class="ic"></div><div class="d">28</div><div class="dot" style="background:#E2D6C6"></div></div>
+              <div class="wd"><div class="ic"><svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p4"/></svg></div><div class="d">29</div><div class="dot" style="background:#5FBF9A"></div></div>
+              <div class="wd"><div class="ic"><svg viewBox="0 0 100 100" style="width:26px;height:26px"><use href="#p4"/></svg></div><div class="d">30</div><div class="dot" style="background:#5FBF9A"></div></div>
+              <div class="wd today"><div class="ic"><svg viewBox="0 0 100 100" style="width:26px;height:26px;opacity:.3"><use href="#p4"/></svg></div><div class="d" style="color:#8B5E3C">1</div><div class="dot" style="background:#E2D6C6"></div></div>
+            </div>
+          </div>
+
+          <div class="sec-t"><h3>分型分布</h3><a>本月</a></div>
+          <div class="dist">
+            <div class="dl">
+              <span class="nm">便秘</span>
+              <div class="track"><i style="width:14%;background:linear-gradient(90deg,#F0C687,#E8A34B)"></i></div>
+              <span class="vv">14%</span>
+            </div>
+            <div class="dl">
+              <span class="nm">正常</span>
+              <div class="track"><i style="width:68%;background:linear-gradient(90deg,#8FD8BC,#5FBF9A)"></i></div>
+              <span class="vv">68%</span>
+            </div>
+            <div class="dl">
+              <span class="nm">腹泻</span>
+              <div class="track"><i style="width:18%;background:linear-gradient(90deg,#F7AE92,#F07A56)"></i></div>
+              <span class="vv">18%</span>
+            </div>
+          </div>
+
+          <div class="sec-t"><h3>打卡热力</h3><a>近 4 周</a></div>
+          <div class="card" style="padding:14px">
+            <div class="heat">
+              <i class="h-mint"></i><i class="h-mint"></i><i class="h-mint2"></i><i></i><i class="h-mint"></i><i class="h-amber"></i><i></i>
+              <i class="h-mint"></i><i class="h-coral"></i><i class="h-mint"></i><i class="h-mint2"></i><i></i><i class="h-mint"></i><i class="h-mint"></i>
+              <i class="h-amber"></i><i class="h-mint"></i><i class="h-mint"></i><i class="h-mint2"></i><i class="h-mint"></i><i class="h-coral"></i><i></i>
+              <i class="h-mint"></i><i class="h-mint"></i><i></i><i class="h-mint"></i><i class="h-mint"></i><i class="h-mint2"></i><i></i>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:12px;font-size:9.5px;color:var(--ink3)">
+              <span>少</span>
+              <span style="width:11px;height:11px;border-radius:3px;background:#F0E8DC;display:inline-block"></span>
+              <span style="width:11px;height:11px;border-radius:3px;background:#C9EBDE;display:inline-block"></span>
+              <span style="width:11px;height:11px;border-radius:3px;background:#9BD9C0;display:inline-block"></span>
+              <span style="width:11px;height:11px;border-radius:3px;background:#5FBF9A;display:inline-block"></span>
+              <span style="margin-left:6px">理想</span>
+              <span style="margin-left:auto">偏干 / 偏稀已单独标色</span>
+            </div>
+          </div>
+
+          <div class="insight">
+            <div class="hd"><b>本周小结</b><em>自动生成</em></div>
+            <p>7 天里 <b>5 天</b> 都在 3–4 型，状态不错。两次偏稀都出现在<strong>辛辣＋冰饮</strong>之后，建议观察下周同款组合。今天还没记录，别忘了。</p>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+              <path d="M3 10.2 11 3.5l8 6.7V18a1 1 0 0 1-1 1h-4.5v-5.5h-5V19H4a1 1 0 0 1-1-1z"/>
+            </svg>
+            首页
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7.6"/><path d="M11 7.4v7.2M7.4 11h7.2"/>
+            </svg>
+            记录
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M3 10.5h16c0 4.4-3.6 8-8 8s-8-3.6-8-8z"/><path d="M8 7.4c0-1.4 1-2.2 1-3.4M13 7.4c0-1.4 1-2.2 1-3.4"/>
+            </svg>
+            饮食
+          </div>
+          <div class="tab on">
+            <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M4 17V9M9 17V5M14 17v-5M19 17v-9"/>
+            </svg>
+            趋势
+          </div>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= 设计说明 ================= -->
+<section class="spec">
+  <div>
+    <h4>COLOR</h4>
+    <div class="sw">
+      <div><i style="background:#8B5E3C"></i><span>主棕<b>#8B5E3C</b></span></div>
+      <div><i style="background:#E8A34B"></i><span>便秘<b>#E8A34B</b></span></div>
+      <div><i style="background:#5FBF9A"></i><span>正常<b>#5FBF9A</b></span></div>
+      <div><i style="background:#F07A56"></i><span>腹泻<b>#F07A56</b></span></div>
+      <div><i style="background:#FBF6EF;border:1px solid #EDE3D6"></i><span>底纸<b>#FBF6EF</b></span></div>
+    </div>
+  </div>
+  <div>
+    <h4>TYPOGRAPHY</h4>
+    <div class="list">
+      标题 <b>20–30px / 800</b> 负字距<br>
+      正文 <b>12–13px / 500</b><br>
+      辅助 <b>9.5–11px</b> 颜色 #A2948A<br>
+      圆角 <b>16 / 20 / 24 / 28</b>
+    </div>
+  </div>
+  <div>
+    <h4>LOGIC</h4>
+    <div class="list">
+      ① 分型 <b>1–7 级</b>对应布里斯托量表，1–2 便秘、3–4 正常、5 偏软、6–7 腹泻<br>
+      ② 每次记录 = <b>分型 + 时间 + 颜色 + 感受</b>，全部可跳过<br>
+      ③ 饮食按<b>三餐时间轴</b>记录，自动打「辛辣 / 乳制品 / 生冷」标签<br>
+      ④ 关联 = 食物标签时间戳 <b>+4h 内</b>出现 6–7 型，累计 2 次即提示
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Android
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/captures/
+*.apk.idsig
+*.hprof
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# WorkBuddy
+.workbuddy/
+
+# 构建 / 截图产物
+shots/*.png

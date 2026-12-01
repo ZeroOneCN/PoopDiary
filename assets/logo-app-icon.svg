@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="便便日记 App Icon">
+  <title>便便日记 · App Icon</title>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#FFF8EC"/>
+      <stop offset=".55" stop-color="#FFEBD3"/>
+      <stop offset="1" stop-color="#FFD5AC"/>
+    </linearGradient>
+    <radialGradient id="gloss" cx=".28" cy=".18" r=".7">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="118" fill="url(#bgGrad)"/>
+  <rect width="512" height="512" rx="118" fill="url(#gloss)"/>
+  <ellipse cx="256" cy="406" rx="112" ry="18" fill="#B8814F" opacity=".18"/>
+
+  <g transform="translate(256,252) scale(2.62) translate(-60,-60)">
+    <path d="M55 45c-5-11 0-20 9-19 8 1 10 10 3 13"
+          fill="none" stroke="#94663F" stroke-width="8" stroke-linecap="round"/>
+    <ellipse cx="60" cy="92" rx="45" ry="20" fill="#6A4325"/>
+    <ellipse cx="60" cy="71" rx="33" ry="17" fill="#7C4F2E"/>
+    <ellipse cx="60" cy="50" rx="21" ry="12.5" fill="#94663F"/>
+    <ellipse cx="33" cy="74" rx="6.5" ry="4" fill="#F79C86" opacity=".5"/>
+    <ellipse cx="87" cy="74" rx="6.5" ry="4" fill="#F79C86" opacity=".5"/>
+    <circle cx="48" cy="68" r="4.2" fill="#2C231C"/>
+    <circle cx="72" cy="68" r="4.2" fill="#2C231C"/>
+    <circle cx="49.4" cy="66.6" r="1.5" fill="#FFF7EC"/>
+    <circle cx="73.4" cy="66.6" r="1.5" fill="#FFF7EC"/>
+    <path d="M52 78q8 6 16 0" fill="none" stroke="#2C231C" stroke-width="3.6" stroke-linecap="round"/>
+  </g>
+</svg>

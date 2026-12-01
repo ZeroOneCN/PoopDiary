@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>便便日记 · LOGO 规范 v1.0</title>
+<link rel="icon" href="assets/logo-app-icon.svg">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --cream:#F3ECE2;
+    --card:#FFFCF7;
+    --ink:#2C231C;
+    --ink2:#6E6259;
+    --ink3:#A2948A;
+    --brown:#8B5E3C;
+    --brownD:#6B462B;
+    --amber:#E8A34B;
+    --mint:#5FBF9A;
+    --coral:#F07A56;
+    --line:#EDE3D6;
+  }
+  body{
+    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1100px 540px at 10% -8%, #FFF8EC 0%, transparent 60%),
+      radial-gradient(880px 460px at 92% -6%, #E9F6F0 0%, transparent 56%),
+      var(--cream);
+    color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:90px;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:0 48px}
+
+  /* header */
+  .hd{padding:54px 0 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .hd h1{font-size:29px;font-weight:800;letter-spacing:-.6px}
+  .hd h1 span{color:var(--brown)}
+  .hd p{margin-top:9px;font-size:13.5px;color:var(--ink2);line-height:1.75;max-width:540px}
+  .ver{font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink3);text-align:right;line-height:2}
+  .ver i{font-style:normal;color:var(--brown);font-weight:800}
+
+  .sec{margin-top:52px}
+  .sec>h2{font-size:11px;letter-spacing:2.4px;font-weight:800;color:var(--ink3);
+          font-family:ui-monospace,Menlo,Consolas,monospace;margin-bottom:18px;
+          display:flex;align-items:center;gap:12px}
+  .sec>h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(139,94,60,.22),transparent)}
+
+  .panel{background:var(--card);border:1px solid rgba(139,94,60,.1);border-radius:26px;
+         box-shadow:0 26px 50px -40px rgba(80,55,35,.85)}
+
+  /* hero */
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:40px;padding:64px 56px;flex-wrap:wrap;
+        background:linear-gradient(140deg,#FFFBF3 0%,#FFF3E2 58%,#FDE8D6 100%);border-radius:30px;
+        border:1px solid rgba(139,94,60,.1);box-shadow:0 34px 60px -46px rgba(80,55,35,.9);position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;
+                background:radial-gradient(circle,#FFF,transparent 70%);right:-70px;top:-90px;opacity:.75}
+  .lockup{display:flex;align-items:center;gap:26px;position:relative;z-index:2}
+  .lockup svg{width:104px;height:104px;filter:drop-shadow(0 16px 18px rgba(130,85,45,.22));
+              animation:bob 4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+  .lockup .wm h3{font-size:44px;font-weight:800;letter-spacing:1px;line-height:1.1}
+  .lockup .wm div{margin-top:9px;font-family:ui-monospace,Menlo,Consolas,monospace;
+                  font-size:12px;letter-spacing:6.5px;color:var(--ink3);font-weight:600}
+  .hero-meta{position:relative;z-index:2;text-align:right}
+  .hero-meta b{display:block;font-size:11px;letter-spacing:1.6px;color:#B5834E;font-weight:800;
+               font-family:ui-monospace,monospace}
+  .hero-meta p{margin-top:10px;font-size:12px;color:#8C6B4C;line-height:1.9}
+
+  /* grid 通用 */
+  .row{display:flex;gap:16px;flex-wrap:wrap}
+  .cell{background:var(--card);border:1px solid rgba(139,94,60,.09);border-radius:22px;padding:22px;
+        box-shadow:0 20px 36px -34px rgba(80,55,35,.9)}
+
+  /* 构成 */
+  .construct{display:flex;gap:44px;align-items:center;padding:36px;flex-wrap:wrap}
+  .cstage{position:relative;width:340px;height:340px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+  .cstage svg{width:100%;height:100%}
+  .cnotes{flex:1;min-width:260px}
+  .cnotes li{list-style:none;font-size:12.5px;color:var(--ink2);line-height:1.95;
+             padding-left:20px;position:relative}
+  .cnotes li::before{content:"";position:absolute;left:2px;top:10px;width:7px;height:7px;border-radius:2px;
+                     background:var(--brown);opacity:.45}
+  .cnotes li b{color:var(--brownD)}
+
+  /* 方向 */
+  .concepts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .cc{background:var(--card);border:1px solid rgba(139,94,60,.09);border-radius:22px;padding:20px 16px;
+      text-align:center;box-shadow:0 20px 36px -34px rgba(80,55,35,.9);position:relative;transition:.2s}
+  .cc:hover{transform:translateY(-3px)}
+  .cc .stage{height:150px;display:flex;align-items:center;justify-content:center;
+             background:#FBF6EF;border-radius:16px;margin-bottom:14px}
+  .cc .stage svg{width:96px;height:96px}
+  .cc h4{font-size:13px;font-weight:800}
+  .cc p{font-size:10.5px;color:var(--ink3);line-height:1.6;margin-top:6px;height:34px}
+  .cc .pick{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:800;
+            color:#fff;background:linear-gradient(180deg,#6FCBA5,#4FAF89);padding:3px 10px;border-radius:99px;
+            box-shadow:0 8px 14px -10px rgba(79,175,137,.95);white-space:nowrap}
+
+  /* icon sizes */
+  .icons{display:flex;align-items:flex-end;gap:26px;flex-wrap:wrap;padding:34px 32px;
+         background:linear-gradient(150deg,#FFF9F0,#FBEEDD);border-radius:26px;
+         border:1px solid rgba(139,94,60,.1)}
+  .ix{text-align:center}
+  .ix .box{border-radius:26%;overflow:hidden;box-shadow:0 16px 26px -20px rgba(130,85,45,.85);
+           display:flex;margin:0 auto}
+  .ix .box svg{width:100%;height:100%;display:block}
+  .ix span{display:block;margin-top:9px;font-size:9.5px;color:var(--ink3);
+           font-family:ui-monospace,monospace;font-weight:700}
+
+  /* 单色 */
+  .mono{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .mo{border-radius:22px;padding:30px;display:flex;flex-direction:column;align-items:center;gap:16px;
+      border:1px solid rgba(139,94,60,.09)}
+  .mo svg{width:88px;height:88px}
+  .mo span{font-size:10.5px;color:var(--ink3);letter-spacing:.4px}
+  .mo.dark{background:#241C16}
+  .mo.dark span{color:#8A7A6C}
+  .mo.brown{background:var(--brownD)}
+  .mo.brown span{color:#D9BFA8}
+
+  /* 安全区 */
+  .safe{display:flex;gap:40px;align-items:center;padding:34px 36px;flex-wrap:wrap}
+  .safebox{position:relative;width:300px;height:300px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+  .safebox .frame{position:absolute;inset:0;border:1.5px dashed rgba(240,122,86,.75);border-radius:12px}
+  .safebox .inner{position:absolute;inset:24px;border:1.5px solid rgba(95,191,154,.6);border-radius:8px}
+  .safebox svg{width:190px;height:190px}
+  .safetxt{flex:1;min-width:260px;font-size:12.5px;color:var(--ink2);line-height:2}
+  .safetxt b{color:var(--brownD)}
+  .kv{display:flex;gap:26px;margin-top:16px;flex-wrap:wrap}
+  .kv div{border-left:2px solid rgba(139,94,60,.2);padding-left:12px}
+  .kv strong{display:block;font-size:19px;font-weight:800;letter-spacing:-.4px}
+  .kv small{font-size:10px;color:var(--ink3)}
+
+  /* 错误用法 */
+  .donts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .dt{background:var(--card);border:1px solid rgba(139,94,60,.09);border-radius:20px;padding:16px;text-align:center}
+  .dt .stage{height:118px;background:#FBF6EF;border-radius:14px;display:flex;align-items:center;justify-content:center;
+             margin-bottom:12px;overflow:hidden;position:relative}
+  .dt .stage svg{width:74px;height:74px}
+  .dt .x{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:#FDEAE4;
+          color:#D45F3C;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .dt p{font-size:10.5px;color:var(--ink3);line-height:1.6}
+
+  /* 落位 */
+  .apply{display:flex;gap:26px;align-items:center;padding:30px;flex-wrap:wrap}
+  .mini-app{width:300px;border-radius:30px;padding:18px;background:#FBF6EF;flex:0 0 auto;
+            border:1px solid rgba(139,94,60,.1);box-shadow:0 22px 40px -30px rgba(80,55,35,.9)}
+  .mini-app .top{display:flex;align-items:center;gap:10px;padding:4px 2px 14px}
+  .mini-app .top svg{width:34px;height:34px}
+  .mini-app .top b{font-size:15px;font-weight:800}
+  .mini-app .top span{font-size:9px;color:var(--ink3);font-family:ui-monospace,monospace;letter-spacing:2px;display:block;margin-top:1px}
+  .mini-app .body{background:linear-gradient(150deg,#FFF4E2,#F9DFC8);border-radius:20px;padding:16px;height:150px;position:relative;overflow:hidden}
+  .mini-app .body b{font-size:13px;font-weight:800;display:block;margin-top:22px}
+  .mini-app .body em{font-style:normal;font-size:10px;color:#8C6B4C;display:block;margin-top:6px;line-height:1.6}
+  .files{flex:1;min-width:280px;font-size:12px;color:var(--ink2);line-height:2.1}
+  .files code{background:#F3EBDF;padding:2px 7px;border-radius:6px;font-size:11px;color:var(--brownD);
+              font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  @media (max-width:1080px){
+    .concepts,.donts{grid-template-columns:repeat(2,1fr)}
+    .mono{grid-template-columns:1fr}
+  }
+  @media (max-width:760px){
+    .wrap{padding:0 20px}
+    .hero{padding:38px 26px}
+    .lockup .wm h3{font-size:32px}
+    .lockup svg{width:78px;height:78px}
+    .construct,.safe,.apply{padding:24px}
+    .cstage{width:100%;height:280px}
+    .hero-meta{text-align:left}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 图形库 ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <!-- 主图形 A -->
+  <symbol id="mark" viewBox="0 0 120 120">
+    <g transform="translate(0,-2)">
+      <path d="M55 45c-5-11 0-20 9-19 8 1 10 10 3 13" fill="none" stroke="#94663F" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="60" cy="92" rx="45" ry="20" fill="#6A4325"/>
+      <ellipse cx="60" cy="71" rx="33" ry="17" fill="#7C4F2E"/>
+      <ellipse cx="60" cy="50" rx="21" ry="12.5" fill="#94663F"/>
+      <ellipse cx="36" cy="75" rx="6.2" ry="3.8" fill="#F79C86" opacity=".5"/>
+      <ellipse cx="84" cy="75" rx="6.2" ry="3.8" fill="#F79C86" opacity=".5"/>
+      <circle cx="48" cy="68" r="4.2" fill="#2C231C"/>
+      <circle cx="72" cy="68" r="4.2" fill="#2C231C"/>
+      <circle cx="49.4" cy="66.6" r="1.5" fill="#FFF7EC"/>
+      <circle cx="73.4" cy="66.6" r="1.5" fill="#FFF7EC"/>
+      <path d="M52 78q8 6 16 0" fill="none" stroke="#2C231C" stroke-width="3.6" stroke-linecap="round"/>
+    </g>
+  </symbol>
+
+  <!-- B 线稿 -->
+  <symbol id="mark-line" viewBox="0 0 120 120">
+    <g fill="none" stroke="#7C4F2E" stroke-width="3.6" stroke-linecap="round">
+      <ellipse cx="60" cy="92" rx="45" ry="20"/>
+      <ellipse cx="60" cy="71" rx="33" ry="17"/>
+      <ellipse cx="60" cy="50" rx="21" ry="12.5"/>
+      <path d="M55 45c-5-11 0-20 9-19 8 1 10 10 3 13"/>
+    </g>
+    <circle cx="48" cy="70" r="4" fill="#7C4F2E"/>
+    <circle cx="72" cy="70" r="4" fill="#7C4F2E"/>
+    <path d="M52 79q8 5 16 0" fill="none" stroke="#7C4F2E" stroke-width="3.4" stroke-linecap="round"/>
+  </symbol>
+
+  <!-- C 气泡 -->
+  <symbol id="mark-bubble" viewBox="0 0 120 120">
+    <path d="M60 12c27 0 47 15 47 36 0 21-20 36-47 36-5 0-10-.6-15-1.8L21 96l6.5-20.5C18 68 13 58.5 13 48 13 27 33 12 60 12z"
+          fill="#FFEBD3" stroke="#8B5E3C" stroke-width="5" stroke-linejoin="round"/>
+    <g transform="translate(27,20) scale(0.5)">
+      <path d="M55 45c-5-11 0-20 9-19 8 1 10 10 3 13" fill="none" stroke="#8B5E3C" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="60" cy="92" rx="45" ry="20" fill="#8B5E3C"/>
+      <ellipse cx="60" cy="71" rx="33" ry="17" fill="#8B5E3C"/>
+      <ellipse cx="60" cy="50" rx="21" ry="12.5" fill="#8B5E3C"/>
+      <circle cx="48" cy="68" r="5" fill="#FFEBD3"/>
+      <circle cx="72" cy="68" r="5" fill="#FFEBD3"/>
+    </g>
+  </symbol>
+
+  <!-- D 几何极简 -->
+  <symbol id="mark-geo" viewBox="0 0 120 120">
+    <rect x="42" y="26" width="36" height="19" rx="9.5" fill="#8B5E3C"/>
+    <rect x="29" y="51" width="62" height="22" rx="11" fill="#7C4F2E"/>
+    <rect x="16" y="79" width="88" height="24" rx="12" fill="#6A4325"/>
+    <circle cx="88" cy="35" r="8" fill="#5FBF9A"/>
+  </symbol>
+
+  <!-- 单色剪影 -->
+  <symbol id="mark-mono" viewBox="0 0 120 120">
+    <g transform="translate(0,-2)">
+      <path d="M55 45c-5-11 0-20 9-19 8 1 10 10 3 13" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="60" cy="92" rx="45" ry="20" fill="currentColor"/>
+      <ellipse cx="60" cy="71" rx="33" ry="17" fill="currentColor"/>
+      <ellipse cx="60" cy="50" rx="21" ry="12.5" fill="currentColor"/>
+    </g>
+  </symbol>
+
+  <!-- App Icon -->
+  <linearGradient id="bgGrad2" x1="0" y1="0" x2="0.35" y2="1">
+    <stop offset="0" stop-color="#FFF8EC"/>
+    <stop offset=".55" stop-color="#FFEBD3"/>
+    <stop offset="1" stop-color="#FFD5AC"/>
+  </linearGradient>
+  <radialGradient id="gloss2" cx=".28" cy=".18" r=".7">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/>
+    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+  </radialGradient>
+  <symbol id="icon-big" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="118" fill="url(#bgGrad2)"/>
+    <rect width="512" height="512" rx="118" fill="url(#gloss2)"/>
+    <ellipse cx="256" cy="406" rx="112" ry="18" fill="#B8814F" opacity=".18"/>
+    <g transform="translate(256,252) scale(2.62) translate(-60,-60)">
+      <path d="M55 45c-5-11 0-20 9-19 8 1 10 10 3 13" fill="none" stroke="#94663F" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="60" cy="92" rx="45" ry="20" fill="#6A4325"/>
+      <ellipse cx="60" cy="71" rx="33" ry="17" fill="#7C4F2E"/>
+      <ellipse cx="60" cy="50" rx="21" ry="12.5" fill="#94663F"/>
+      <ellipse cx="36" cy="75" rx="6.2" ry="3.8" fill="#F79C86" opacity=".5"/>
+      <ellipse cx="84" cy="75" rx="6.2" ry="3.8" fill="#F79C86" opacity=".5"/>
+      <circle cx="48" cy="68" r="4.2" fill="#2C231C"/>
+      <circle cx="72" cy="68" r="4.2" fill="#2C231C"/>
+      <circle cx="49.4" cy="66.6" r="1.5" fill="#FFF7EC"/>
+      <circle cx="73.4" cy="66.6" r="1.5" fill="#FFF7EC"/>
+      <path d="M52 78q8 6 16 0" fill="none" stroke="#2C231C" stroke-width="3.6" stroke-linecap="round"/>
+    </g>
+  </symbol>
+</defs>
+</svg>
+
+<div class="wrap">
+
+  <header class="hd">
+    <div>
+      <h1>便便日记 <span>LOGO</span></h1>
+      <p>一个能缩到 16px 还认得出的标记：三层堆叠是「量」，顶部那笔画既是软冰淇淋的漩涡、也是一个勾 —— 记录完成的意思。笑脸负责让人愿意打开它。</p>
+    </div>
+    <div class="ver">
+      BRAND MARK <i>v1.0</i><br>
+      3 TIERS / 1 CHECK<br>
+      2026.12.01
+    </div>
+  </header>
+
+  <!-- ===== 主标 ===== -->
+  <section class="sec">
+    <h2>01 / PRIMARY LOCKUP</h2>
+    <div class="hero">
+      <div class="lockup">
+        <svg><use href="#mark"/></svg>
+        <div class="wm">
+          <h3>便便日记</h3>
+          <div>POOP DIARY</div>
+        </div>
+      </div>
+      <div class="hero-meta">
+        <b>MARK / WORDMARK</b>
+        <p>图形 : 文字 = 1 : 1.55<br>字距 +1px · 字重 800<br>最小组合宽度 120px</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 构成 ===== -->
+  <section class="sec">
+    <h2>02 / CONSTRUCTION</h2>
+    <div class="panel construct">
+      <div class="cstage">
+        <svg viewBox="0 0 120 120">
+          <!-- 辅助线 -->
+          <g stroke="#F07A56" stroke-width=".45" opacity=".55" stroke-dasharray="2 2">
+            <line x1="0" y1="50" x2="120" y2="50"/>
+            <line x1="0" y1="71" x2="120" y2="71"/>
+            <line x1="0" y1="92" x2="120" y2="92"/>
+            <line x1="15" y1="112" x2="105" y2="112"/>
+            <line x1="60" y1="0" x2="60" y2="120"/>
+          </g>
+          <g fill="none" stroke="#5FBF9A" stroke-width=".45" opacity=".6" stroke-dasharray="2 2">
+            <circle cx="60" cy="60" r="52"/>
+            <circle cx="60" cy="60" r="38"/>
+          </g>
+          <use href="#mark"/>
+        </svg>
+      </div>
+      <div class="cnotes">
+        <ul>
+          <li>三层椭圆，<b>宽度比 45 : 33 : 21</b>，逐层 −12 收缩，形成稳定的金字塔重心</li>
+          <li>层间距 <b>21px</b>，视觉重叠约 40%，保证缩到极小尺寸时仍读作「一坨」而不是三个分开的球</li>
+          <li>顶部笔画同时是 <b>漩涡</b> 与 <b>勾选</b>，是全图唯一的记忆点，保留不可简化</li>
+          <li>五官位于<b>中层中心偏下</b>，眼距 24px，占中层宽度 36%，缩小时优先保留眼距</li>
+          <li>整体外接圆 <b>Ø104/120</b>，四周留 8 单位呼吸区</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 四个方向 ===== -->
+  <section class="sec">
+    <h2>03 / FOUR DIRECTIONS</h2>
+    <div class="concepts">
+      <div class="cc">
+        <div class="pick">当前选用</div>
+        <div class="stage"><svg><use href="#mark"/></svg></div>
+        <h4>A · 三层笑脸</h4>
+        <p>最亲和，应用商店里最容易被点开，也最适合做表情延展</p>
+      </div>
+      <div class="cc">
+        <div class="stage"><svg><use href="#mark-line"/></svg></div>
+        <h4>B · 单线稿</h4>
+        <p>手绘感，适合科普页、健康报告等需要克制一点的场景</p>
+      </div>
+      <div class="cc">
+        <div class="stage"><svg><use href="#mark-bubble"/></svg></div>
+        <h4>C · 对话气泡</h4>
+        <p>强调「说给医生听 / 记录并反馈」，偏工具属性</p>
+      </div>
+      <div class="cc">
+        <div class="stage"><svg><use href="#mark-geo"/></svg></div>
+        <h4>D · 几何极简</h4>
+        <p>去掉表情，绿点代表「已打卡」，偏医疗专业线</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 图标 ===== -->
+  <section class="sec">
+    <h2>04 / APP ICON</h2>
+    <div class="icons">
+      <div class="ix"><div class="box" style="width:132px;height:132px">
+        <svg viewBox="0 0 512 512"><use href="#icon-big"/></svg>
+      </div><span>128 pt</span></div>
+      <div class="ix"><div class="box" style="width:88px;height:88px">
+        <svg viewBox="0 0 512 512"><use href="#icon-big"/></svg>
+      </div><span>80 pt</span></div>
+      <div class="ix"><div class="box" style="width:60px;height:60px">
+        <svg viewBox="0 0 512 512"><use href="#icon-big"/></svg>
+      </div><span>60 pt</span></div>
+      <div class="ix"><div class="box" style="width:44px;height:44px">
+        <svg viewBox="0 0 512 512"><use href="#icon-big"/></svg>
+      </div><span>40 pt</span></div>
+      <div class="ix"><div class="box" style="width:32px;height:32px">
+        <svg viewBox="0 0 512 512"><use href="#icon-big"/></svg>
+      </div><span>29 pt</span></div>
+      <div class="ix"><div class="box" style="width:22px;height:22px">
+        <svg viewBox="0 0 512 512"><use href="#icon-big"/></svg>
+      </div><span>20 pt</span></div>
+      <div class="ix"><div class="box" style="width:16px;height:16px">
+        <svg viewBox="0 0 512 512"><use href="#icon-big"/></svg>
+      </div><span>16 px</span></div>
+      <div style="flex:1;min-width:200px;font-size:11.5px;color:var(--ink2);line-height:1.95">
+        <b style="color:var(--brownD)">24px 以下自动切换简化版：</b><br>
+        去掉腮红与高光，保留眼距与顶部笔画。16px 是底线，<br>
+        再小就只剩一个棕点，不建议放进系统通知栏。
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 单色 ===== -->
+  <section class="sec">
+    <h2>05 / ONE COLOR</h2>
+    <div class="mono">
+      <div class="mo">
+        <svg style="color:#2C231C"><use href="#mark-mono"/></svg>
+        <span>正片 · 单色 #2C231C</span>
+      </div>
+      <div class="mo dark">
+        <svg style="color:#FFF7EC"><use href="#mark-mono"/></svg>
+        <span>反白 · 深底使用</span>
+      </div>
+      <div class="mo brown">
+        <svg style="color:#FFE3C2"><use href="#mark-mono"/></svg>
+        <span>品牌棕底 · 印刷 / 周边</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 安全区 ===== -->
+  <section class="sec">
+    <h2>06 / CLEAR SPACE &amp; MIN SIZE</h2>
+    <div class="panel safe">
+      <div class="safebox">
+        <div class="frame"></div>
+        <div class="inner"></div>
+        <svg><use href="#mark"/></svg>
+      </div>
+      <div class="safetxt">
+        <b>安全区：</b>以顶层椭圆高度（21 单位）为基准，四周留白不得小于 <b>1×H</b>。<br>
+        虚线为最小留白边界，实线为图形外接框 —— 任何文字、边框、其他图标都不得进入虚线以内。
+        <div class="kv">
+          <div><strong>120 px</strong><small>横版组合最小宽度</small></div>
+          <div><strong>24 px</strong><small>纯图形最小尺寸</small></div>
+          <div><strong>1 : 1</strong><small>图标画布比例</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 错误用法 ===== -->
+  <section class="sec">
+    <h2>07 / DON'T</h2>
+    <div class="donts">
+      <div class="dt">
+        <div class="stage"><span class="x">✕</span>
+          <svg style="transform:scaleX(1.55)"><use href="#mark"/></svg>
+        </div>
+        <p>不要横向拉伸，比例只允许等比缩放</p>
+      </div>
+      <div class="dt">
+        <div class="stage"><span class="x">✕</span>
+          <svg style="filter:hue-rotate(190deg) saturate(1.5)"><use href="#mark"/></svg>
+        </div>
+        <p>不要改色相，棕色是识别资产</p>
+      </div>
+      <div class="dt">
+        <div class="stage"><span class="x">✕</span>
+          <svg style="transform:rotate(-16deg)"><use href="#mark"/></svg>
+        </div>
+        <p>不要旋转倾斜，正立才有稳定感</p>
+      </div>
+      <div class="dt">
+        <div class="stage"><span class="x">✕</span>
+          <svg style="filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 3px #000)"><use href="#mark"/></svg>
+        </div>
+        <p>不要加描边、浮雕或重投影</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 落位 ===== -->
+  <section class="sec">
+    <h2>08 / IN CONTEXT</h2>
+    <div class="panel apply">
+      <div class="mini-app">
+        <div class="top">
+          <svg><use href="#mark"/></svg>
+          <div><b>便便日记</b><span>POOP DIARY</span></div>
+        </div>
+        <div class="body">
+          <b>今天还没记录哦</b>
+          <em>拉完顺手点一下，<br>身体的小信号就不会漏掉。</em>
+        </div>
+      </div>
+      <div class="files">
+        交付文件已放在 <code>assets/</code> 目录，全部为矢量 SVG，可直接放进项目或转 PNG / ICO：<br>
+        <code>logo-mark.svg</code> 纯图形 · 用于任意尺寸<br>
+        <code>logo-app-icon.svg</code> 512×512 应用图标<br>
+        <code>logo-lockup.svg</code> 460×132 横版组合<br><br>
+        需要我给小程序出一版<b>纯色无渐变</b>的图标（微信要求），或者直接把这三个 SVG 转成 PNG 各尺寸，说一声就行。
+      </div>
+    </div>
+  </section>
+
+</div>
+
+</body>
+</html>

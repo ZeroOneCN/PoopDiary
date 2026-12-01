@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 132" width="460" height="132" role="img" aria-label="便便日记 Poop Diary">
+  <title>便便日记 · 横版组合</title>
+  <g transform="translate(6,14) scale(0.85) translate(0,0)">
+    <g transform="translate(0,-2)">
+      <path d="M55 45c-5-11 0-20 9-19 8 1 10 10 3 13"
+            fill="none" stroke="#94663F" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="60" cy="92" rx="45" ry="20" fill="#6A4325"/>
+      <ellipse cx="60" cy="71" rx="33" ry="17" fill="#7C4F2E"/>
+      <ellipse cx="60" cy="50" rx="21" ry="12.5" fill="#94663F"/>
+      <ellipse cx="33" cy="74" rx="6.5" ry="4" fill="#F79C86" opacity=".5"/>
+      <ellipse cx="87" cy="74" rx="6.5" ry="4" fill="#F79C86" opacity=".5"/>
+      <circle cx="48" cy="68" r="4.2" fill="#2C231C"/>
+      <circle cx="72" cy="68" r="4.2" fill="#2C231C"/>
+      <circle cx="49.4" cy="66.6" r="1.5" fill="#FFF7EC"/>
+      <circle cx="73.4" cy="66.6" r="1.5" fill="#FFF7EC"/>
+      <path d="M52 78q8 6 16 0" fill="none" stroke="#2C231C" stroke-width="3.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <text x="126" y="70" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif"
+        font-size="44" font-weight="800" letter-spacing="1" fill="#2C231C">便便日记</text>
+  <text x="130" y="99" font-family="ui-monospace, Menlo, Consolas, monospace"
+        font-size="11.5" font-weight="600" letter-spacing="5.5" fill="#A2948A">POOP DIARY</text>
+</svg>
