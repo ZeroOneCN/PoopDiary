@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.poopdiary.app.data.AppState
+import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.bristolOf
 import com.poopdiary.app.data.today
 import com.poopdiary.app.data.weekdayCn
@@ -54,6 +55,7 @@ import com.poopdiary.app.ui.Mint
 import com.poopdiary.app.ui.MintText
 import com.poopdiary.app.ui.PoopArt
 import com.poopdiary.app.ui.SectionHeader
+import com.poopdiary.app.ui.StatCard
 
 @Composable
 fun InsightScreen(state: AppState) {
@@ -72,6 +74,24 @@ fun InsightScreen(state: AppState) {
         Text("这一周的样子", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Spacer(Modifier.height(4.dp))
         Text("近 7 天共 ${state.thisWeekCount} 次记录 · 连续打卡 ${state.streak} 天", fontSize = 11.sp, color = Ink3)
+
+        Spacer(Modifier.height(14.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            StatCard("${state.thisWeekCount}", "次", "本周记录", Modifier.weight(1f))
+            StatCard(
+                if (state.avgType7 == 0f) "—" else String.format(java.util.Locale.US, "%.1f", state.avgType7),
+                if (state.avgType7 == 0f) "" else "型",
+                "平均分型",
+                Modifier.weight(1f)
+            )
+            StatCard(
+                if (state.avgDuration7 == 0) "—" else PoopTimer.format(state.avgDuration7),
+                "",
+                "平均用时",
+                Modifier.weight(1f)
+            )
+        }
 
         Spacer(Modifier.height(14.dp))
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +46,7 @@ import com.poopdiary.app.data.humanTime
 import com.poopdiary.app.data.mmdd
 import com.poopdiary.app.data.today
 import com.poopdiary.app.data.weekdayCn
+import com.poopdiary.app.service.TimerService
 import com.poopdiary.app.ui.AppCard
 import com.poopdiary.app.ui.CardBg
 import com.poopdiary.app.ui.Chip
@@ -74,6 +76,7 @@ fun LogScreen(
     var whenMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showPicker by remember { mutableStateOf(false) }
     var durationSec by remember(initialDurationSec) { mutableIntStateOf(initialDurationSec) }
+    val ctx = LocalContext.current
 
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -162,7 +165,15 @@ fun LogScreen(
                 PrimaryButton(
                     text = "保存记录",
                     onClick = {
-                        state.addPoop(selected + 1, color, feeling, whenMillis, durationSec)
+                        // 计时还在跑就直接保存：先结算，别让用户白拉一场
+                        val effective = if (PoopTimer.running.value) {
+                            val d = PoopTimer.finish()
+                            TimerService.stop(ctx)
+                            d
+                        } else {
+                            durationSec
+                        }
+                        state.addPoop(selected + 1, color, feeling, whenMillis, effective)
                         onSaved(selected + 1)
                     },
                     modifier = Modifier.fillMaxWidth(),

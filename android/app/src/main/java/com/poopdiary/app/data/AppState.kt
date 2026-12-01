@@ -144,6 +144,15 @@ class AppState(private val store: Store) {
             return poops.count { it.time >= since }
         }
 
+    /** 近 7 天平均用时（秒），只统计计过时的记录 */
+    val avgDuration7: Int
+        get() {
+            val since = startOfDay(today().minusDays(6))
+            val list = poops.filter { it.time >= since && it.durationSec > 0 }
+            if (list.isEmpty()) return 0
+            return list.sumOf { it.durationSec } / list.size
+        }
+
     /** 近 30 天三档占比，顺序：便秘 / 正常 / 腹泻 */
     fun distribution30(): List<Float> {
         val since = startOfDay(today().minusDays(29))

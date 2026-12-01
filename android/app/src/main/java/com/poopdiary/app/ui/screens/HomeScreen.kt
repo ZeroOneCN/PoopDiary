@@ -6,7 +6,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,12 +27,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,6 +84,7 @@ fun HomeScreen(
     val todayList = state.todayPoops()
     val recent = state.recent(4)
     val running = PoopTimer.running.value
+    var pendingDelete by remember { mutableStateOf<PoopEntry?>(null) }
 
     Column(
         modifier = Modifier
@@ -143,10 +149,44 @@ fun HomeScreen(
         if (recent.isEmpty()) {
             EmptyHint("还没有任何记录")
         } else {
-            recent.forEach { entry -> PoopRow(entry) }
+            recent.forEach { entry ->
+                PoopRow(entry, onLongClick = { pendingDelete = entry })
+            }
         }
 
         Spacer(Modifier.height(28.dp))
+    }
+
+    pendingDelete?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            containerColor = CardBg,
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text("删除这条记录？", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+            },
+            text = {
+                Text(
+                    "${humanTime(entry.time)} · ${bristolOf(entry.type).title}，删掉之后统计也会跟着变。",
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    color = Ink2
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.removePoop(entry.id)
+                    pendingDelete = null
+                }) {
+                    Text("删除", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = com.poopdiary.app.ui.CoralText)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("取消", fontSize = 13.sp, color = Ink3)
+                }
+            }
+        )
     }
 }
 
@@ -335,13 +375,23 @@ private fun FloatingMascot() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PoopRow(entry: PoopEntry, trailing: @Composable (() -> Unit)? = null) {
+fun PoopRow(
+    entry: PoopEntry,
+    trailing: @Composable (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null
+) {
     val b = bristolOf(entry.type)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 9.dp),
+            .padding(bottom = 9.dp)
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(onClick = {}, onLongClick = onLongClick)
+                } else Modifier
+            ),
         shape = RoundedCornerShape(18.dp),
         color = CardBg,
         border = androidx.compose.foundation.BorderStroke(1.dp, Line.copy(alpha = 0.7f))
