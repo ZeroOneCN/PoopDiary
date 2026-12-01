@@ -13,7 +13,9 @@ data class PoopEntry(
     val color: String,
     val feeling: String,
     /** 计时秒数，0 表示没计时（直接记录的） */
-    val durationSec: Int = 0
+    val durationSec: Int = 0,
+    /** 量：少 / 中等 / 多 */
+    val amount: String = "中等"
 )
 
 /** 一条饮食记录 */
@@ -47,7 +49,8 @@ val BRISTOL: List<BristolType> = listOf(
 fun bristolOf(level: Int): BristolType = BRISTOL[(level - 1).coerceIn(0, 6)]
 
 val POOP_COLORS = listOf("棕色", "偏黄", "偏绿", "深褐", "带血丝")
-val POOP_FEELINGS = listOf("轻松", "有点费力", "胀气", "腹痛")
+val POOP_FEELINGS = listOf("轻松", "有点费力", "胀气", "腹痛", "黏腻")
+val POOP_AMOUNTS = listOf("少", "中等", "多")
 val FOOD_TAGS = listOf("辛辣", "乳制品", "生冷", "油炸", "酒精", "高纤", "咖啡")
 val MEALS = listOf("早餐", "午餐", "晚餐", "加餐")
 
