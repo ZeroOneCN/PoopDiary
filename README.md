@@ -5,6 +5,8 @@
 
 原生 Kotlin + Jetpack Compose，零第三方网络/数据库依赖，可安装体积 6.7 MB。
 
+**下载**：<https://apps.01iot.top/apps/poop-diary>
+
 <p align="center">
   <img src="shots/final/01-home.png" width="24%" />
   <img src="shots/final/02-record.png" width="24%" />

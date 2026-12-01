@@ -7,7 +7,7 @@
 
 ## [1.0.0] — 2026-12-01
 
-首个正式版本。versionCode `1`。
+首个正式版本。versionCode `1`。已上架 <https://apps.01iot.top/apps/poop-diary>。
 
 ### 新增
 
