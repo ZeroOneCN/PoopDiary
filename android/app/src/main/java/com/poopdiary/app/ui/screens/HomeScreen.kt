@@ -1,14 +1,14 @@
 package com.poopdiary.app.ui.screens
 
+import android.widget.Toast
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,15 +27,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.poopdiary.app.data.AppState
@@ -81,10 +84,10 @@ fun HomeScreen(
     onFinishTimer: () -> Unit,
     onCancelTimer: () -> Unit
 ) {
+    val ctx = LocalContext.current
     val todayList = state.todayPoops()
     val recent = state.recent(4)
     val running = PoopTimer.running.value
-    var pendingDelete by remember { mutableStateOf<PoopEntry?>(null) }
 
     Column(
         modifier = Modifier
@@ -150,45 +153,21 @@ fun HomeScreen(
             EmptyHint("还没有任何记录")
         } else {
             recent.forEach { entry ->
-                PoopRow(entry, onLongClick = { pendingDelete = entry })
+                // key 是必须的：没有它，删掉第一行后滑删状态会错位套到下一行上
+                key(entry.id) {
+                    SwipeToDeleteRow(entry) {
+                        state.removePoop(entry.id)
+                        Toast.makeText(ctx, "已删除一条记录", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(28.dp))
     }
 
-    pendingDelete?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            containerColor = CardBg,
-            shape = RoundedCornerShape(24.dp),
-            title = {
-                Text("删除这条记录？", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
-            },
-            text = {
-                Text(
-                    "${humanTime(entry.time)} · ${bristolOf(entry.type).title}，删掉之后统计也会跟着变。",
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
-                    color = Ink2
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.removePoop(entry.id)
-                    pendingDelete = null
-                }) {
-                    Text("删除", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = com.poopdiary.app.ui.CoralText)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text("取消", fontSize = 13.sp, color = Ink3)
-                }
-            }
-        )
-    }
 }
+
 
 @Composable
 private fun HeroCard(
@@ -375,23 +354,16 @@ private fun FloatingMascot() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PoopRow(
     entry: PoopEntry,
-    trailing: @Composable (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null
+    trailing: @Composable (() -> Unit)? = null
 ) {
     val b = bristolOf(entry.type)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 9.dp)
-            .then(
-                if (onLongClick != null) {
-                    Modifier.combinedClickable(onClick = {}, onLongClick = onLongClick)
-                } else Modifier
-            ),
+            .padding(bottom = 9.dp),
         shape = RoundedCornerShape(18.dp),
         color = CardBg,
         border = androidx.compose.foundation.BorderStroke(1.dp, Line.copy(alpha = 0.7f))
@@ -455,4 +427,47 @@ fun EmptyHint(text: String) {
             modifier = Modifier.padding(20.dp)
         )
     }
+}
+
+/** 滑动删除：向左划出红色底，松手即删 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeToDeleteRow(entry: PoopEntry, onDelete: () -> Unit) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onDelete()
+                true
+            } else {
+                false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            // 只在真正滑动时出现，静止时画会在卡片四周留一圈红边
+            if (dismissState.progress > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 9.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFFF07A56).copy(alpha = 0.92f)),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Text(
+                        "删除",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(end = 22.dp)
+                    )
+                }
+            }
+        },
+        content = { PoopRow(entry) }
+    )
 }
