@@ -3,6 +3,7 @@ package com.poopdiary.app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,7 +38,9 @@ import com.poopdiary.app.data.AppState
 import com.poopdiary.app.data.BRISTOL
 import com.poopdiary.app.data.POOP_COLORS
 import com.poopdiary.app.data.POOP_FEELINGS
+import com.poopdiary.app.data.dateOf
 import com.poopdiary.app.data.hhmm
+import com.poopdiary.app.data.humanTime
 import com.poopdiary.app.data.mmdd
 import com.poopdiary.app.data.today
 import com.poopdiary.app.data.weekdayCn
@@ -62,6 +66,8 @@ fun LogScreen(state: AppState, onSaved: (Int) -> Unit) {
     var selected by remember { mutableIntStateOf(3) }
     var color by remember { mutableStateOf("棕色") }
     var feeling by remember { mutableStateOf("轻松") }
+    var whenMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var showPicker by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -74,14 +80,21 @@ fun LogScreen(state: AppState, onSaved: (Int) -> Unit) {
             Text("记录这一次", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
             Spacer(Modifier.height(4.dp))
             Text(
-                "今天 ${mmdd(System.currentTimeMillis())} 周${weekdayCn(today())} · 现在 ${hhmm(System.currentTimeMillis())}",
+                "${humanTime(whenMillis)} · 周${weekdayCn(dateOf(whenMillis))}",
                 fontSize = 11.sp,
                 color = Ink3
             )
 
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("时间 ${hhmm(System.currentTimeMillis())}", selected = true)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Pill(
+                    text = "时间 ${humanTime(whenMillis)}",
+                    selected = true,
+                    onClick = { showPicker = true }
+                )
                 Pill("用时 约 3 分钟")
                 Pill("量 中等")
             }
@@ -139,7 +152,7 @@ fun LogScreen(state: AppState, onSaved: (Int) -> Unit) {
                 PrimaryButton(
                     text = "保存记录",
                     onClick = {
-                        state.addPoop(selected + 1, color, feeling)
+                        state.addPoop(selected + 1, color, feeling, whenMillis)
                         onSaved(selected + 1)
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -148,6 +161,17 @@ fun LogScreen(state: AppState, onSaved: (Int) -> Unit) {
                 )
             }
         }
+    }
+
+    if (showPicker) {
+        DateTimeDialog(
+            initialMillis = whenMillis,
+            onDismiss = { showPicker = false },
+            onConfirm = {
+                whenMillis = it
+                showPicker = false
+            }
+        )
     }
 }
 

@@ -19,15 +19,21 @@ class AppState(private val store: Store) {
 
     // ---------- 写入 ----------
 
-    fun addPoop(type: Int, color: String, feeling: String): PoopEntry {
+    fun addPoop(
+        type: Int,
+        color: String,
+        feeling: String,
+        time: Long = System.currentTimeMillis()
+    ): PoopEntry {
         val e = PoopEntry(
             id = System.currentTimeMillis(),
-            time = System.currentTimeMillis(),
+            time = time,
             type = type,
             color = color,
             feeling = feeling
         )
-        poops.add(0, e)
+        poops.add(e)
+        poops.sortByDescending { it.time }
         persist()
         return e
     }
