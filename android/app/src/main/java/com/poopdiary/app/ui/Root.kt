@@ -1,8 +1,11 @@
 package com.poopdiary.app.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,13 +22,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.poopdiary.app.data.AppState
 import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.bristolOf
+import com.poopdiary.app.service.OverlayController
 import com.poopdiary.app.service.TimerService
 import com.poopdiary.app.ui.screens.FoodScreen
 import com.poopdiary.app.ui.screens.HomeScreen
@@ -58,11 +66,18 @@ fun RootScreen(state: AppState) {
         if (pending > 0) tab = 1
     }
 
+    var askOverlay by remember { mutableStateOf(false) }
+
+    fun doStart() {
+        TimerService.start(ctx)
+        if (!OverlayController.canShow(ctx)) askOverlay = true
+    }
+
     val permLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
         // 允许与否都继续，前台服务本身不依赖通知权限
-        TimerService.start(ctx)
+        doStart()
     }
 
     fun startTimer() {
@@ -72,7 +87,7 @@ fun RootScreen(state: AppState) {
         if (needPermission) {
             permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            TimerService.start(ctx)
+            doStart()
         }
     }
 
@@ -116,6 +131,46 @@ fun RootScreen(state: AppState) {
                 else -> InsightScreen(state = state)
             }
         }
+    }
+
+    if (askOverlay) {
+        AlertDialog(
+            onDismissRequest = { askOverlay = false },
+            containerColor = CardBg,
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text("开启顶部计时条", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+            },
+            text = {
+                Text(
+                    "允许「显示在其他应用上层」之后，你切去微信、刷视频、锁屏再回来，" +
+                        "屏幕顶部那条计时都还在，不用切回 App 看时间。",
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    color = Ink2
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askOverlay = false
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + ctx.packageName)
+                            )
+                        )
+                    }
+                }) {
+                    Text("去开启", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = BrownDeep)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askOverlay = false }) {
+                    Text("先不用", fontSize = 13.sp, color = Ink3)
+                }
+            }
+        )
     }
 }
 

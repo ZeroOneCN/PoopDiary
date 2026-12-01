@@ -7,7 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
 import com.poopdiary.app.data.AppState
+import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.Store
+import com.poopdiary.app.service.OverlayController
 import com.poopdiary.app.service.TimerService
 import com.poopdiary.app.ui.PoopDiaryTheme
 import com.poopdiary.app.ui.RootScreen
@@ -31,6 +33,18 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // App 在前台时不盖自己的界面
+        OverlayController.hide()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // 退到后台才把「灵动岛」放出来
+        if (PoopTimer.running.value) OverlayController.show(this)
     }
 
     /**

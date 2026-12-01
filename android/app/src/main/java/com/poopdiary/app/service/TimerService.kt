@@ -44,6 +44,7 @@ class TimerService : Service() {
     }
 
     override fun onDestroy() {
+        OverlayController.hide()
         super.onDestroy()
     }
 
