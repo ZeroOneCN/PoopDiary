@@ -48,9 +48,11 @@ object OverlayController {
             // 实测挖孔矩形只有 74px 宽（24.7dp）、居中。胶囊不必做满整条状态栏，
             // 高度取状态栏的约 72%，宽度刚好收住「图标 + 挖孔 + 等宽数字」。
             val camW = cutoutWidth(ctx)
-            val widthPx = (108 * density).toInt()
-            val heightPx = (32 * density).toInt()
-            val topOffset = ((barHeight - heightPx) / 2).coerceAtLeast(0)
+            // 与 MIUI 官方秒表岛对齐：截图实测 380x104px = 127x34.7dp
+            val widthPx = (127 * density).toInt()
+            val heightPx = (35 * density).toInt()
+            // 官方岛并非严格居中，实测比状态栏正中低约 2dp；对齐它，两者同时出现时不会露出上沿
+            val topOffset = ((barHeight - heightPx) / 2).coerceAtLeast(0) + (2 * density).toInt()
 
             val v = IslandView(ctx, widthPx, heightPx, camW)
 
@@ -134,7 +136,7 @@ private class IslandView(
     }
     private val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = dp(12.5f)
+        textSize = dp(14f)
         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
     }
 
@@ -175,9 +177,8 @@ private class IslandView(
         canvas.drawRoundRect(rect, r, r, border)
 
         // A 区（摄像头左侧）：图标 + 短文本，对齐小米大岛「图文组件 1」
-        // 图标居中于「左边缘 ~ 挖孔左边界」这段区域，避免左边空一大块
-        val wing = (w - camW) / 2f
-        val ix = wing / 2f
+        // 官方岛实测：图标中心距胶囊左缘 54px（18dp）
+        val ix = dp(18f)
         canvas.drawOval(ix - dp(6f), cy + dp(0.5f), ix + dp(6f), cy + dp(5f), body)
         canvas.drawOval(ix - dp(4.5f), cy - dp(2.5f), ix + dp(4.5f), cy + dp(2.5f), body)
         canvas.drawOval(ix - dp(3f), cy - dp(6f), ix + dp(3f), cy - dp(1.5f), body)
@@ -187,7 +188,7 @@ private class IslandView(
         val txt = PoopTimer.format(PoopTimer.elapsedSec())
         val tw = timePaint.measureText(txt)
         val tf = timePaint.fontMetrics
-        canvas.drawText(txt, w - dp(7f) - tw, cy - (tf.ascent + tf.descent) / 2f, timePaint)
+        canvas.drawText(txt, w - dp(8f) - tw, cy - (tf.ascent + tf.descent) / 2f, timePaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
