@@ -48,6 +48,8 @@ import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.bristolOf
 import com.poopdiary.app.service.OverlayController
 import com.poopdiary.app.service.TimerService
+import com.poopdiary.app.update.UpdateApi
+import com.poopdiary.app.update.UpdateInfo
 import com.poopdiary.app.ui.screens.FoodScreen
 import com.poopdiary.app.ui.screens.HomeScreen
 import com.poopdiary.app.ui.screens.InsightScreen
@@ -59,6 +61,21 @@ private val TABS = listOf("首页", "记录", "饮食", "趋势")
 fun RootScreen(state: AppState) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
+
+    // 版本与更新：启动静默检查，不提供「检查更新」按钮
+    val currentVersion = remember { UpdateApi.currentVersion(ctx) }
+    var pendingUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
+
+    LaunchedEffect(Unit) {
+        // 安装 / 覆盖更新上报：每台设备每个版本只报一次
+        val prefs = ctx.getSharedPreferences("update", android.content.Context.MODE_PRIVATE)
+        val lastVc = prefs.getInt("installed_vc", 0)
+        if (lastVc != currentVersion.code) {
+            UpdateApi.reportInstall(ctx, currentVersion.code, isUpdate = lastVc > 0)
+            prefs.edit().putInt("installed_vc", currentVersion.code).apply()
+        }
+        pendingUpdate = UpdateApi.check(ctx)
+    }
 
     // 计时结束（通知 / 悬浮岛 / App 内）都会把用时写进 pendingSeconds，这里跳去记录页
     val pending = PoopTimer.pendingSeconds.value
@@ -131,6 +148,14 @@ fun RootScreen(state: AppState) {
                 else -> InsightScreen(state = state)
             }
         }
+    }
+
+    pendingUpdate?.let { info ->
+        UpdateDialog(
+            info = info,
+            currentVersion = currentVersion.name,
+            onDismiss = { pendingUpdate = null }
+        )
     }
 
     if (askOverlay) {

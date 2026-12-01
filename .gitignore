@@ -17,3 +17,6 @@ android/captures/
 
 # 构建 / 截图产物
 shots/*.png
+
+# 发布产物
+dist/

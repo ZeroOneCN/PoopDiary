@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -212,6 +213,15 @@ fun InsightScreen(state: AppState) {
         }
 
         Spacer(Modifier.height(22.dp))
+
+        Text(
+            text = "便便日记 v${com.poopdiary.app.update.UpdateApi.currentVersion(LocalContext.current).name}",
+            fontSize = 10.sp,
+            color = Ink3,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        Spacer(Modifier.height(4.dp))
 
         Box(
             Modifier
