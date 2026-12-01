@@ -49,10 +49,10 @@ object OverlayController {
             // 高度取状态栏的约 72%，宽度刚好收住「图标 + 挖孔 + 等宽数字」。
             val camW = cutoutWidth(ctx)
             // 与 MIUI 官方秒表岛对齐：截图实测 380x104px = 127x34.7dp
-            val widthPx = (127 * density).toInt()
-            val heightPx = (35 * density).toInt()
-            // 官方岛并非严格居中，实测比状态栏正中低约 2dp；对齐它，两者同时出现时不会露出上沿
-            val topOffset = ((barHeight - heightPx) / 2).coerceAtLeast(0) + (2 * density).toInt()
+            val widthPx = (126 * density).toInt()
+            // 比官方高 3dp：两端圆弧更饱满，不会被看成一圈圆角矩形
+            val heightPx = (38 * density).toInt()
+            val topOffset = ((barHeight - heightPx) / 2).coerceAtLeast(0)
 
             val v = IslandView(ctx, widthPx, heightPx, camW)
 
@@ -123,10 +123,11 @@ private class IslandView(
     private fun dp(v: Float) = v * d
 
     private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0F0B08.toInt() }
-    private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    // 不用描边：硬边会把胶囊框成圆角矩形，两端圆弧就不明显了
+    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = dp(1f)
-        color = 0xFF382A1F.toInt()
+        strokeWidth = dp(0.8f)
+        color = 0x14FFFFFF
     }
     private val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFE3C2") }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -174,7 +175,7 @@ private class IslandView(
 
         rect.set(0f, 0f, w, h)
         canvas.drawRoundRect(rect, r, r, bg)
-        canvas.drawRoundRect(rect, r, r, border)
+        canvas.drawRoundRect(rect, r, r, rim)
 
         // A 区（摄像头左侧）：图标 + 短文本，对齐小米大岛「图文组件 1」
         // 官方岛实测：图标中心距胶囊左缘 54px（18dp）
