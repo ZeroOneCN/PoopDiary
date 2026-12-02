@@ -89,12 +89,6 @@ class Store(context: Context) {
         sp.edit().putString(KEY_FOODS, arr.toString()).apply()
     }
 
-    var seeded: Boolean
-        get() = sp.getBoolean(KEY_SEEDED, false)
-        set(value) {
-            sp.edit().putBoolean(KEY_SEEDED, value).apply()
-        }
-
     fun clearAll() {
         sp.edit().clear().apply()
     }
@@ -102,6 +96,5 @@ class Store(context: Context) {
     private companion object {
         const val KEY_POOPS = "poops"
         const val KEY_FOODS = "foods"
-        const val KEY_SEEDED = "seeded_v1"
     }
 }

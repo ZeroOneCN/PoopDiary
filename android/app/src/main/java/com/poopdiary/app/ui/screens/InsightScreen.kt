@@ -138,14 +138,23 @@ fun InsightScreen(state: AppState) {
         SectionHeader("分型分布", "近 30 天")
         AppCard {
             val total = dist.sum()
-            val p0 = if (total == 0f) 0 else Math.round(dist[0] * 100f)
-            val p1 = if (total == 0f) 0 else Math.round(dist[1] * 100f)
-            val p2 = if (total == 0f) 0 else (100 - p0 - p1).coerceAtLeast(0)
-            DistBar("便秘", dist[0], p0, Amber, AmberText)
-            Spacer(Modifier.height(11.dp))
-            DistBar("正常", dist[1], p1, Mint, MintText)
-            Spacer(Modifier.height(11.dp))
-            DistBar("腹泻", dist[2], p2, Coral, CoralText)
+            if (total == 0f) {
+                Text(
+                    "还没有记录。记上几次，这里会显示便秘 / 正常 / 腹泻的占比。",
+                    fontSize = 11.sp,
+                    lineHeight = 17.sp,
+                    color = Ink3
+                )
+            } else {
+                val p0 = Math.round(dist[0] * 100f)
+                val p1 = Math.round(dist[1] * 100f)
+                val p2 = (100 - p0 - p1).coerceAtLeast(0)
+                DistBar("便秘", dist[0], p0, Amber, AmberText)
+                Spacer(Modifier.height(11.dp))
+                DistBar("正常", dist[1], p1, Mint, MintText)
+                Spacer(Modifier.height(11.dp))
+                DistBar("腹泻", dist[2], p2, Coral, CoralText)
+            }
         }
 
         SectionHeader("打卡热力", "近 4 周")

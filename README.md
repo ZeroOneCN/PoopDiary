@@ -85,7 +85,7 @@ gradle assembleRelease    # 正式包（固定签名）
 ### 版本号
 
 `versionCode` / `versionName` 在 `android/app/build.gradle.kts` 的 `defaultConfig` 里维护，
-当前为 `1 / 1.0.0`。发版时必须递增 `versionCode`，服务端按整数比较判断更新。
+当前为 `2 / 1.0.1`。发版时必须递增 `versionCode`，服务端按整数比较判断更新。
 
 ## 目录
 
