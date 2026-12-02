@@ -60,6 +60,11 @@ class AppState(private val store: Store) {
         persist()
     }
 
+    fun removeFood(id: Long) {
+        foods.removeAll { it.id == id }
+        persist()
+    }
+
     fun resetAll() {
         poops.clear()
         foods.clear()
@@ -80,6 +85,18 @@ class AppState(private val store: Store) {
         }
 
         val now = System.currentTimeMillis()
+        val dayStart = startOfDay(today())
+
+        /**
+         * 今天的模拟餐点必须落在「今天已过去的时间段」里。
+         * 之前写死 08:12，装完当天还算“今天”，隔天就全部变昨天，饮食页直接空掉；
+         * 早上 7 点装的话还会出现比现在更晚的记录。
+         */
+        fun hoursAgo(h: Long): Long? {
+            val t = now - h * 3_600_000L
+            return if (t >= dayStart + 5 * 60_000L) t else null
+        }
+
         poops.addAll(
             listOf(
                 PoopEntry(now + 6, at(1, 8, 42), 4, "棕色", "轻松"),
@@ -91,15 +108,23 @@ class AppState(private val store: Store) {
             )
         )
 
-        foods.addAll(
-            listOf(
-                FoodEntry(now + 15, at(0, 8, 12), "早餐", "燕麦牛奶 · 蓝莓", listOf("乳制品", "高纤")),
-                FoodEntry(now + 14, at(1, 8, 12), "早餐", "全麦吐司 · 鸡蛋", listOf("高纤")),
-                FoodEntry(now + 13, at(1, 15, 40), "加餐", "无糖酸奶", listOf("乳制品")),
-                FoodEntry(now + 12, at(2, 12, 30), "午餐", "麻辣香锅 · 冰美式", listOf("辛辣", "生冷", "油炸")),
-                FoodEntry(now + 11, at(2, 18, 20), "晚餐", "沙拉 · 冷萃", listOf("生冷", "高纤"))
-            )
+        val seeds = mutableListOf<FoodEntry>()
+        hoursAgo(6)?.let {
+            seeds += FoodEntry(now + 15, it, "早餐", "燕麦牛奶 · 蓝莓", listOf("乳制品", "高纤"))
+        }
+        hoursAgo(4)?.let {
+            seeds += FoodEntry(now + 14, it, "加餐", "无糖酸奶", listOf("乳制品"))
+        }
+        hoursAgo(2)?.let {
+            seeds += FoodEntry(now + 13, it, "午餐", "麻辣香锅 · 冰美式", listOf("辛辣", "生冷", "油炸"))
+        }
+        seeds += listOf(
+            FoodEntry(now + 12, at(1, 8, 12), "早餐", "全麦吐司 · 鸡蛋", listOf("高纤")),
+            FoodEntry(now + 11, at(1, 15, 40), "加餐", "无糖酸奶", listOf("乳制品")),
+            FoodEntry(now + 10, at(2, 12, 30), "午餐", "麻辣香锅 · 冰美式", listOf("辛辣", "生冷", "油炸")),
+            FoodEntry(now + 9, at(2, 18, 20), "晚餐", "沙拉 · 冷萃", listOf("生冷", "高纤"))
         )
+        foods.addAll(seeds)
 
         poops.sortByDescending { it.time }
         foods.sortByDescending { it.time }
@@ -114,6 +139,18 @@ class AppState(private val store: Store) {
 
     fun todayFoods(): List<FoodEntry> =
         foods.filter { dateOf(it.time) == today() }.sortedByDescending { it.time }
+
+    /** 近 7 天饮食，按天分组（新→旧）。今天没有记录时用来兜底，避免整页空白 */
+    fun foodsByDay7(): List<Pair<LocalDate, List<FoodEntry>>> {
+        val since = startOfDay(today().minusDays(6))
+        return foods.filter { it.time >= since }
+            .groupBy { dateOf(it.time) }
+            .toSortedMap(compareByDescending { it })
+            .map { (d, list) -> d to list.sortedBy { it.time } }
+    }
+
+    val foodCount7: Int
+        get() = foods.count { it.time >= startOfDay(today().minusDays(6)) }
 
     fun recent(n: Int): List<PoopEntry> = poops.sortedByDescending { it.time }.take(n)
 

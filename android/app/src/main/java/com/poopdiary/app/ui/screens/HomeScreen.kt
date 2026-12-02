@@ -69,6 +69,7 @@ import com.poopdiary.app.ui.PoopArt
 import com.poopdiary.app.ui.PrimaryButton
 import com.poopdiary.app.ui.SectionHeader
 import com.poopdiary.app.ui.StatCard
+import com.poopdiary.app.ui.SwipeToDeleteBox
 import com.poopdiary.app.ui.TagBadge
 import com.poopdiary.app.ui.Tan
 import com.poopdiary.app.ui.groupBg
@@ -430,44 +431,12 @@ fun EmptyHint(text: String) {
 }
 
 /** 滑动删除：向左划出红色底，松手即删 */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeToDeleteRow(entry: PoopEntry, onDelete: () -> Unit) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                onDelete()
-                true
-            } else {
-                false
-            }
-        }
-    )
-
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        backgroundContent = {
-            // 只在真正滑动时出现，静止时画会在卡片四周留一圈红边
-            if (dismissState.progress > 0.01f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = 9.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0xFFF07A56).copy(alpha = 0.92f)),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    Text(
-                        "删除",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
-                        modifier = Modifier.padding(end = 22.dp)
-                    )
-                }
-            }
-        },
-        content = { PoopRow(entry) }
-    )
+    SwipeToDeleteBox(
+        onDelete = onDelete,
+        bottomInset = 9.dp
+    ) {
+        PoopRow(entry)
+    }
 }

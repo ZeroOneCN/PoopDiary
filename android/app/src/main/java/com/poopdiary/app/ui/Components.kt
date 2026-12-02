@@ -325,3 +325,56 @@ fun PrimaryButton(
         }
     }
 }
+
+/**
+ * 通用左滑删除容器。便便列表和饮食列表共用同一套手感：
+ * 向左滑露出红色底，滑过阈值松手即删。
+ *
+ * backgroundContent 只在滑动过程中绘制——常驻绘制会在卡片圆角外留一圈红边。
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeToDeleteBox(    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "删除",
+    bottomInset: Dp = 0.dp,
+    content: @Composable () -> Unit
+) {
+    val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
+        confirmValueChange = { v ->
+            if (v == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
+                onDelete()
+                true
+            } else {
+                false
+            }
+        }
+    )
+
+    androidx.compose.material3.SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            if (state.progress > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (bottomInset > 0.dp) Modifier.padding(bottom = bottomInset) else Modifier)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xFFF07A56)),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Text(
+                        label,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(end = 22.dp)
+                    )
+                }
+            }
+        },
+        content = { content() }
+    )
+}

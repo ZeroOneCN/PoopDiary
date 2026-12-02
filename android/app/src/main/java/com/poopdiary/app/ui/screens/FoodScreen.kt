@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,11 +59,14 @@ import com.poopdiary.app.ui.PoopArt
 import com.poopdiary.app.ui.PrimaryButton
 import com.poopdiary.app.ui.SectionHeader
 import com.poopdiary.app.ui.StatCard
+import com.poopdiary.app.ui.SwipeToDeleteBox
 
 @Composable
 fun FoodScreen(state: AppState) {
     var showAdd by remember { mutableStateOf(false) }
     val todayFoods = state.todayFoods()
+    val groups = state.foodsByDay7()
+    val hasToday = todayFoods.isNotEmpty()
     val fiberCount = todayFoods.count { it.tags.contains("高纤") }
     val riskCount = todayFoods.count { f -> f.tags.any { it in setOf("辛辣", "生冷", "酒精", "油炸") } }
     val corr = state.correlation7d()
@@ -77,7 +81,7 @@ fun FoodScreen(state: AppState) {
         Text("今天吃了什么", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Spacer(Modifier.height(4.dp))
         Text(
-            "${mmdd(System.currentTimeMillis())} 周${weekdayCn(today())} · 已记录 ${todayFoods.size} 条",
+            "${mmdd(System.currentTimeMillis())} 周${weekdayCn(today())} · 今日 ${todayFoods.size} 条 · 近 7 天 ${state.foodCount7} 条",
             fontSize = 11.sp,
             color = Ink3
         )
@@ -89,12 +93,40 @@ fun FoodScreen(state: AppState) {
             StatCard("$riskCount", "次", "刺激", Modifier.weight(1f))
         }
 
-        SectionHeader("今日时间轴", "添加", onAction = { showAdd = true })
+        SectionHeader(
+            title = if (hasToday) "今日时间轴" else "最近 7 天",
+            action = "添加",
+            onAction = { showAdd = true }
+        )
 
-        if (todayFoods.isEmpty()) {
-            EmptyHint("今天还没有记录饮食。吃之前点一下，拉肚子的时候才查得出来。")
+        if (hasToday) {
+            todayFoods.sortedBy { it.time }.forEach { f ->
+                key(f.id) {
+                    SwipeToDeleteBox(onDelete = { state.removeFood(f.id) }, bottomInset = 9.dp) {
+                        FoodRow(f)
+                    }
+                }
+            }
+        } else if (groups.isNotEmpty()) {
+            // 今天还没记：把近 7 天的翻出来，别让整页空着像个 bug
+            groups.forEach { (date, list) ->
+                Text(
+                    dayLabel(date),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Ink3,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                )
+                list.forEach { f ->
+                    key(f.id) {
+                        SwipeToDeleteBox(onDelete = { state.removeFood(f.id) }, bottomInset = 9.dp) {
+                            FoodRow(f)
+                        }
+                    }
+                }
+            }
         } else {
-            todayFoods.sortedBy { it.time }.forEach { FoodRow(it) }
+            EmptyHint("还没有任何饮食记录。吃之前点一下，拉肚子的时候才查得出来。")
         }
 
         Spacer(Modifier.height(10.dp))
@@ -174,6 +206,16 @@ fun FoodScreen(state: AppState) {
                 showAdd = false
             }
         )
+    }
+}
+
+private fun dayLabel(d: java.time.LocalDate): String {
+    val t = today()
+    return when (d) {
+        t -> "今天"
+        t.minusDays(1) -> "昨天"
+        t.minusDays(2) -> "前天"
+        else -> "${d.monthValue} 月 ${d.dayOfMonth} 日"
     }
 }
 
