@@ -109,15 +109,46 @@ class AppState(private val store: Store) {
         )
 
         val seeds = mutableListOf<FoodEntry>()
-        hoursAgo(6)?.let {
-            seeds += FoodEntry(now + 15, it, "早餐", "燕麦牛奶 · 蓝莓", listOf("乳制品", "高纤"))
+        val used = mutableSetOf<String>()
+
+        fun mealOf(hour: Int): String = when (hour) {
+            in 5..9 -> "早餐"
+            in 10..13 -> "午餐"
+            in 17..21 -> "晚餐"
+            else -> "加餐"
         }
-        hoursAgo(4)?.let {
-            seeds += FoodEntry(now + 14, it, "加餐", "无糖酸奶", listOf("乳制品"))
+
+        /** 按餐型配食物，避免出现「凌晨一点的早餐 · 麻辣香锅」这种鬼东西 */
+        fun dishOf(meal: String): Pair<String, List<String>> = when (meal) {
+            "早餐" -> listOf(
+                "燕麦牛奶 · 蓝莓" to listOf("乳制品", "高纤"),
+                "全麦吐司 · 鸡蛋" to listOf("高纤")
+            )
+            "午餐" -> listOf(
+                "麻辣香锅 · 冰美式" to listOf("辛辣", "生冷", "油炸"),
+                "番茄牛腩饭" to listOf("高纤")
+            )
+            "晚餐" -> listOf(
+                "沙拉 · 冷萃" to listOf("生冷", "高纤"),
+                "清蒸鲈鱼 · 米饭" to listOf()
+            )
+            else -> listOf(
+                "无糖酸奶" to listOf("乳制品"),
+                "一小把坚果" to listOf("高纤")
+            )
+        }.let { opts -> opts.firstOrNull { it.first !in used } ?: opts.first() }
+
+        // 8/4/1 小时的偏移比 6/4/2 更容易落进早/午/加餐三个不同时段
+        listOf(8L, 4L, 1L).forEachIndexed { i, h ->
+            val t = hoursAgo(h) ?: return@forEachIndexed
+            val hour = java.util.Calendar.getInstance().apply { timeInMillis = t }
+                .get(java.util.Calendar.HOUR_OF_DAY)
+            val meal = mealOf(hour)
+            val (dish, tags) = dishOf(meal)
+            used += dish
+            seeds += FoodEntry(now + (20 - i).toLong(), t, meal, dish, tags)
         }
-        hoursAgo(2)?.let {
-            seeds += FoodEntry(now + 13, it, "午餐", "麻辣香锅 · 冰美式", listOf("辛辣", "生冷", "油炸"))
-        }
+
         seeds += listOf(
             FoodEntry(now + 12, at(1, 8, 12), "早餐", "全麦吐司 · 鸡蛋", listOf("高纤")),
             FoodEntry(now + 11, at(1, 15, 40), "加餐", "无糖酸奶", listOf("乳制品")),
