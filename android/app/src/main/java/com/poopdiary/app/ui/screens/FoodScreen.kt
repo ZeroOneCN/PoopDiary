@@ -102,8 +102,10 @@ fun FoodScreen(state: AppState) {
         if (hasToday) {
             todayFoods.sortedBy { it.time }.forEach { f ->
                 key(f.id) {
-                    SwipeToDeleteBox(onDelete = { state.removeFood(f.id) }, bottomInset = 9.dp) {
-                        FoodRow(f)
+                    SwipeToDeleteBox(onDelete = { state.removeFood(f.id) }, bottomInset = 9.dp) { p ->
+                        // 滑动时把 16dp 圆角收成直角，右缘与红色删除区无缝贴合
+                        val radius = 16.dp * (1f - (p / 0.15f).coerceIn(0f, 1f))
+                        FoodRow(f, RoundedCornerShape(radius))
                     }
                 }
             }
@@ -119,8 +121,9 @@ fun FoodScreen(state: AppState) {
                 )
                 list.forEach { f ->
                     key(f.id) {
-                        SwipeToDeleteBox(onDelete = { state.removeFood(f.id) }, bottomInset = 9.dp) {
-                            FoodRow(f)
+                        SwipeToDeleteBox(onDelete = { state.removeFood(f.id) }, bottomInset = 9.dp) { p ->
+                            val radius = 16.dp * (1f - (p / 0.15f).coerceIn(0f, 1f))
+                            FoodRow(f, RoundedCornerShape(radius))
                         }
                     }
                 }
@@ -220,7 +223,10 @@ private fun dayLabel(d: java.time.LocalDate): String {
 }
 
 @Composable
-private fun FoodRow(f: FoodEntry) {
+private fun FoodRow(
+    f: FoodEntry,
+    shape: RoundedCornerShape = RoundedCornerShape(16.dp)
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -237,7 +243,7 @@ private fun FoodRow(f: FoodEntry) {
         }
         Surface(
             modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(16.dp),
+            shape = shape,
             color = CardBg,
             border = BorderStroke(1.dp, Line.copy(alpha = 0.7f))
         ) {

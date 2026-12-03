@@ -360,6 +360,7 @@ private fun FloatingMascot() {
 @Composable
 fun PoopRow(
     entry: PoopEntry,
+    shape: RoundedCornerShape = RoundedCornerShape(18.dp),
     trailing: @Composable (() -> Unit)? = null
 ) {
     val b = bristolOf(entry.type)
@@ -367,7 +368,7 @@ fun PoopRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 9.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = shape,
         color = CardBg,
         border = androidx.compose.foundation.BorderStroke(1.dp, Line.copy(alpha = 0.7f))
     ) {
@@ -432,13 +433,15 @@ fun EmptyHint(text: String) {
     }
 }
 
-/** 滑动删除：向左划出红色底，松手即删 */
+/** 滑动删除：向左划出红色底，松手即删；滑动时卡片右缘由圆角渐变为直角，与红色删除区无缝贴合 */
 @Composable
 fun SwipeToDeleteRow(entry: PoopEntry, onDelete: () -> Unit) {
     SwipeToDeleteBox(
         onDelete = onDelete,
         bottomInset = 9.dp
-    ) {
-        PoopRow(entry)
+    ) { p ->
+        // 露出 15% 之前就把 18dp 圆角收干净，之后右缘始终是直角
+        val radius = 18.dp * (1f - (p / 0.15f).coerceIn(0f, 1f))
+        PoopRow(entry, shape = RoundedCornerShape(radius))
     }
 }

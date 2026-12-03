@@ -365,6 +365,9 @@ fun PrimaryButton(
 /**
  * 通用左滑删除容器：卡片轮廓固定不动，内容在卡片内部平移，
  * 右侧露出内嵌的红色删除区；松手越过阈值即删除并触发一次震动反馈。
+ *
+ * content 会收到当前露出进度 p（0f~1f）。内容卡片应把自身圆角随 p 收缩到 0，
+ * 这样平移时卡片右缘是直角，与红色删除区无缝贴合，而不是露出圆弧缺口。
  */
 @Composable
 fun SwipeToDeleteBox(
@@ -372,7 +375,7 @@ fun SwipeToDeleteBox(
     modifier: Modifier = Modifier,
     label: String = "删除",
     bottomInset: Dp = 0.dp,
-    content: @Composable () -> Unit
+    content: @Composable (progress: Float) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -473,11 +476,11 @@ fun SwipeToDeleteBox(
             }
         }
 
-        // 卡片内容在固定轮廓内平移，永远滑不出这张卡
+        // 卡片内容在固定轮廓内平移，永远滑不出这张卡；把进度交给内容，用于收缩圆角
         Box(
             modifier = Modifier.offset { IntOffset(offsetX.value.roundToInt(), 0) }
         ) {
-            content()
+            content(p)
         }
     }
 }
