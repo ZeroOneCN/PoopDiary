@@ -21,8 +21,12 @@ android {
         applicationId = "com.poopdiary.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
+
+        // 排行榜服务地址：可在 gradle.properties / -P 参数里改，默认走站点反向代理
+        val poopApiBase = (project.findProperty("poopApiBase") as String?) ?: "https://apps.01iot.top"
+        buildConfigField("String", "POOP_API_BASE", "\"$poopApiBase\"")
     }
 
     signingConfigs {
@@ -41,6 +45,8 @@ android {
     buildTypes {
         getByName("debug") {
             signingConfigs.findByName("fixed")?.let { signingConfig = it }
+            // adb reverse tcp:8787 tcp:8787 之后，调试包直接访问本机排行榜服务
+            buildConfigField("String", "POOP_API_BASE", "\"http://127.0.0.1:8787\"")
         }
         release {
             isMinifyEnabled = false
@@ -59,6 +65,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

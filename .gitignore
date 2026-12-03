@@ -20,3 +20,8 @@ shots/*.png
 
 # 发布产物
 dist/
+
+# 排行榜服务本地数据库
+server/*.db
+server/*.db-shm
+server/*.db-wal

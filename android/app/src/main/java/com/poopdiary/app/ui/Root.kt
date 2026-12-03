@@ -45,8 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.poopdiary.app.data.AppState
 import com.poopdiary.app.data.PoopTimer
+import com.poopdiary.app.data.Profile
 import com.poopdiary.app.data.bristolOf
-import com.poopdiary.app.service.OverlayController
+import com.poopdiary.app.service.TimerOverlay
 import com.poopdiary.app.service.TimerService
 import com.poopdiary.app.update.UpdateApi
 import com.poopdiary.app.update.UpdateInfo
@@ -54,13 +55,15 @@ import com.poopdiary.app.ui.screens.FoodScreen
 import com.poopdiary.app.ui.screens.HomeScreen
 import com.poopdiary.app.ui.screens.InsightScreen
 import com.poopdiary.app.ui.screens.LogScreen
+import com.poopdiary.app.ui.screens.RankScreen
 
-private val TABS = listOf("首页", "记录", "饮食", "趋势")
+private val TABS = listOf("首页", "记录", "饮食", "趋势", "排行")
 
 @Composable
 fun RootScreen(state: AppState) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
+    Profile.init(ctx)
 
     // 版本与更新：启动静默检查，不提供「检查更新」按钮
     val currentVersion = remember { UpdateApi.currentVersion(ctx) }
@@ -87,25 +90,24 @@ fun RootScreen(state: AppState) {
 
     fun doStart() {
         TimerService.start(ctx)
-        if (!OverlayController.canShow(ctx)) askOverlay = true
+        if (!TimerOverlay.canShow(ctx)) askOverlay = true
     }
 
+    // 计时开始前顺手申请通知与定位：定位只用于排行榜的城市归属，拒绝也能继续计时
     val permLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
+        contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        // 允许与否都继续，前台服务本身不依赖通知权限
         doStart()
     }
 
     fun startTimer() {
-        val needPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        if (needPermission) {
-            permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            doStart()
-        }
+        permLauncher.launch(
+            arrayOf(
+                Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
     }
 
     Scaffold(
@@ -145,7 +147,9 @@ fun RootScreen(state: AppState) {
 
                 2 -> FoodScreen(state = state)
 
-                else -> InsightScreen(state = state)
+                3 -> InsightScreen(state = state)
+
+                else -> RankScreen()
             }
         }
     }
@@ -164,12 +168,12 @@ fun RootScreen(state: AppState) {
             containerColor = CardBg,
             shape = RoundedCornerShape(24.dp),
             title = {
-                Text("开启顶部计时条", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                Text("开启悬浮计时窗", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
             },
             text = {
                 Text(
                     "允许「显示在其他应用上层」之后，你切去微信、刷视频、锁屏再回来，" +
-                        "屏幕顶部那条计时都还在，不用切回 App 看时间。",
+                        "那颗计时小卡片都会浮在屏幕上，可以拖到任意位置，也能直接点结束。",
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
                     color = Ink2
