@@ -22,15 +22,16 @@
 |---|---|
 | 首页 | 今日状态、连续打卡、本周次数、平均分型、最近记录（左滑删除） |
 | 计时 | 一键开始，前台服务常驻，锁屏 / 切后台不中断，结束自动带入记录页 |
-| 灵动岛 | 贴状态栏与挖孔位置的悬浮胶囊，左图标 + 右等宽数字 |
+| 悬浮窗 | 可拖拽的计时卡片，随时点结束 / 取消，位置自动记住 |
 | 记录 | 7 张矩形分级卡、时间可自定义补记、量 / 颜色 / 感受单行可选 |
 | 饮食 | 三餐时间轴、多选标签、食物—症状关联提示 |
 | 趋势 | 一周状态条、分型分布、4 周热力、平均用时、自动小结 |
+| 排行 | 按城市定位的实时在线人数、今日次数、七型分布、城市热度与便友榜 |
 | 更新 | 启动静默检查，发现新版本弹窗，下载校验后调起系统安装器 |
 
 ## 截图
 
-| 计时中 | 灵动岛 | 记录详情 |
+| 计时中 | 悬浮窗 | 记录详情 |
 |---|---|---|
 | <img src="shots/final/06-timing.png" width="180" /> | <img src="shots/final/07-island-bar.png" width="400" /> | <img src="shots/final/03-record-detail.png" width="180" /> |
 
@@ -46,17 +47,40 @@
 **结束动作为什么走 PendingIntent。** Android 10+ 限制后台启动 Activity，
 但用户点击触发的 PendingIntent 属于豁免范围，通知按钮和悬浮条统一走 `PendingIntent.getActivity`。
 
-**灵动岛的真实边界。** 参考小米澎湃 OS 与 vivo 原子岛规范：系统岛都是「摄像头居中、内容分左右两区」。
-尺寸不靠猜，运行时读 `WindowInsets.displayCutout`：
+**悬浮窗的来历。** 早期版本把计时做成贴状态栏的胶囊，参考小米澎湃 OS 与 vivo 原子岛规范：
+尺寸不靠猜，运行时读 `WindowInsets.displayCutout`。实测 MIUI 状态栏窗口层级 `151000`
+高于应用悬浮层 `111000`，**该区域收不到触摸**，胶囊只能看不能点。1.0.2 起改为可拖拽的
+普通悬浮窗（`TimerOverlay`），按钮走 `PendingIntent` 回到 Activity，位置写入
+SharedPreferences，下次计时沿用。
 
-```
-Xiaomi 23127PN0CC / 1200×2670 / density 3.0
-statusBar  = 134px (44.7dp)
-cutoutRect = 563..637  → 宽 74px (24.7dp)，水平居中
+**排行榜怎么算。** 计时开始后客户端创建服务端会话，每分钟一次心跳；超过 3 分钟没有心跳
+就不再计入「正在拉」。记录保存后上报分型、量、感受与用时，服务端按城市聚合出今日人数、
+次数与七型分布。设备首次启动生成随机 ID，游客即可上榜；设置昵称后返回 8 位同步码，
+换手机输入同步码即可把身份和统计数据接过去。定位只解析到城市，不保存经纬度。
+
+**排行榜服务。** 后端是仓库内的 `server/server.mjs`，零第三方依赖，只用 Node 自带的
+`http` 与 `node:sqlite`（Node 22+）。数据落在 `server/poop.db`，已加入 `.gitignore`。
+
+```bash
+node server/server.mjs                    # 默认 0.0.0.0:8787
+PORT=9000 DB_FILE=/data/poop.db node server/server.mjs
 ```
 
-实测 MIUI 状态栏窗口层级 `151000` 高于应用悬浮层 `111000`，**该区域收不到触摸**，
-所以悬浮条只做展示，不承载按钮。要做成可交互的系统级岛，只能接厂商开放接口。
+接口：`POST /api/poop/session`（start / ping / end / cancel）、`POST /api/poop/record`、
+`POST /api/poop/account`、`GET /api/poop/board`、`GET /healthz`。
+手机只上报城市级位置：优先用系统 Geocoder，失败时把最近一次坐标交给服务端用 OSM
+Nominatim 反查，再失败才退回出口 IP。
+
+本地联调（真机）：
+
+```bash
+node server/server.mjs
+adb reverse tcp:8787 tcp:8787
+cd android && gradle assembleDebug   # 调试包默认访问 127.0.0.1:8787
+```
+
+正式包默认访问 `https://apps.01iot.top`，可用 `-PpoopApiBase=https://your.host` 覆盖；
+把 `/api/poop/` 反向代理到本服务即可。
 
 **内置更新。** 启动时静默请求 `GET /api/update/check`，有版本即弹窗；下载后按 SHA-256 校验，
 通过后经 FileProvider 调起系统安装器；安装完成首次启动时 `POST /api/analytics/install` 上报一次。
@@ -104,14 +128,17 @@ android/app/src/main/java/com/poopdiary/app/
 |---|---|---|
 | `POST_NOTIFICATIONS` | 计时通知 | 计时照常，通知栏看不到 |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | 后台计时 | 必须授予 |
-| `SYSTEM_ALERT_WINDOW` | 顶部悬浮计时条 | 没有悬浮条，其余不受影响 |
+| `SYSTEM_ALERT_WINDOW` | 悬浮计时窗 | 没有悬浮窗，其余不受影响 |
+| `ACCESS_COARSE_LOCATION` | 排行榜城市归属 | 退回按出口 IP 判断 |
 | `REQUEST_INSTALL_PACKAGES` | 应用内更新 | 无法直接调起安装器 |
 
-网络权限仅用于更新检查与安装上报，不上传任何记录内容——所有数据留在本机。
+网络仅用于更新检查、安装上报，以及排行榜的匿名统计（城市级位置、分型、用时）。
+便便记录、饮食记录全部留在本机；排行榜只接收分型、量、感受、用时与城市名，不接收文字内容。
 
 ## 已知限制
 
-- 悬浮条在 MIUI 上不可点击（层级所限），结束操作在通知与 App 内完成
+- 排行榜的「正在拉」依赖计时期间的心跳，计时结束后不再计入
+- 部分国产 ROM 的 Geocoder 不可用，此时按出口 IP 判断城市，精度可能落到省
 - 提醒通知、CSV / PDF 导出尚未实现
 
 ## License
