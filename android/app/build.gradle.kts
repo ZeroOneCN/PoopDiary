@@ -21,8 +21,8 @@ android {
         applicationId = "com.poopdiary.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
 
         // 排行榜服务地址：可在 gradle.properties / -P 参数里改，默认走站点反向代理
         val poopApiBase = (project.findProperty("poopApiBase") as String?) ?: "https://apps.01iot.top"

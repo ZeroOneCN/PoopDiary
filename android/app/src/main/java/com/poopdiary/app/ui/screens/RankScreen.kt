@@ -87,12 +87,18 @@ fun RankScreen() {
     var failed by remember { mutableStateOf(false) }
     var data by remember { mutableStateOf<BoardData?>(null) }
     var showAccount by remember { mutableStateOf(false) }
+    var showSaveCode by remember { mutableStateOf(false) }
     var locationGranted by remember { mutableStateOf(RegionResolver.hasPermission(ctx)) }
 
     val nickname = Profile.nickname.value
 
+    // 首次进入排行榜（或刚领到同步码）时提醒保存一次
+    LaunchedEffect(Profile.code.value, Profile.codeSaved.value) {
+        if (Profile.code.value.isNotBlank() && !Profile.codeSaved.value) showSaveCode = true
+    }
+
     // 排行榜数据：切范围、切窗口、登录、下拉刷新都会重新拉取
-    LaunchedEffect(scope, window, refresh) {
+    LaunchedEffect(scope, window, refresh, Profile.code.value) {
         loading = true
         failed = false
         val result = withContext(Dispatchers.IO) {
@@ -186,7 +192,7 @@ fun RankScreen() {
                     SectionHeader("城市热度", "今日次数")
                     CityList(board)
                 }
-                SectionHeader("我的数据", if (Profile.loggedIn) "已登录" else "游客")
+                SectionHeader("我的数据", if (Profile.hasNickname) "已登录" else "游客")
                 MyCard(board)
             }
         }
@@ -207,7 +213,20 @@ fun RankScreen() {
             initialNickname = Profile.nickname.value,
             currentCode = Profile.code.value,
             onDismiss = { showAccount = false },
-            onDone = { refresh += 1 }
+            onDone = {
+                refresh += 1
+                if (Profile.code.value.isNotBlank() && !Profile.codeSaved.value) showSaveCode = true
+            }
+        )
+    }
+
+    if (showSaveCode) {
+        SaveCodeDialog(
+            code = Profile.code.value,
+            onConfirm = {
+                Profile.markCodeSaved()
+                showSaveCode = false
+            }
         )
     }
 }
@@ -562,7 +581,14 @@ private fun MyCard(board: BoardData) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = if (board.me.isGuest) "游客身份 · 点右上角可设昵称" else "同步码 ${Profile.code.value}",
+                    text = run {
+                        val code = Profile.code.value
+                        when {
+                            code.isBlank() -> "正在生成同步码…"
+                            Profile.hasNickname -> "同步码 $code"
+                            else -> "同步码 $code · 游客身份"
+                        }
+                    },
                     fontSize = 10.sp,
                     color = Ink3
                 )
@@ -633,6 +659,71 @@ private fun ErrorCard(onRetry: () -> Unit) {
             )
         }
     }
+}
+
+/**
+ * 同步码保存提醒。
+ * 首次进入排行榜或设置昵称后弹一次，用户点「我已保存」后才算完成。
+ */
+@Composable
+private fun SaveCodeDialog(code: String, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = { },
+        containerColor = CardBg,
+        shape = RoundedCornerShape(24.dp),
+        title = {
+            Text(
+                text = "记下你的同步码",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Ink
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    text = "卸载重装、清数据或换手机后，只有这串码能把你的榜单身份找回来。",
+                    fontSize = 11.sp,
+                    lineHeight = 17.sp,
+                    color = Ink2
+                )
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFF7F1E7),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = code,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF7A4F30),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp)
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "建议截图或记在备忘录里。我们只用它恢复身份，不会发送任何通知。",
+                    fontSize = 10.sp,
+                    lineHeight = 15.sp,
+                    color = Ink3
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = "我已保存",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF6B462B)
+                )
+            }
+        }
+    )
 }
 
 /**
@@ -745,7 +836,7 @@ private fun AccountDialog(
         },
         dismissButton = {
             Row {
-                if (Profile.loggedIn) {
+                if (Profile.hasNickname) {
                     TextButton(onClick = {
                         val deviceId = Profile.deviceId
                         Profile.logout()

@@ -10,6 +10,7 @@ import com.poopdiary.app.data.AppState
 import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.Profile
 import com.poopdiary.app.data.Store
+import com.poopdiary.app.net.PoopApi
 import com.poopdiary.app.service.TimerOverlay
 import com.poopdiary.app.service.TimerService
 import com.poopdiary.app.ui.PoopDiaryTheme
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Profile.init(applicationContext)
+        ensureAccount()
         handleIntent(intent)
 
         setContent {
@@ -47,6 +49,27 @@ class MainActivity : ComponentActivity() {
         super.onPause()
         // 退到后台才把悬浮计时窗放出来
         if (PoopTimer.running.value) TimerOverlay.show(this)
+    }
+
+    /**
+     * 首次启动向服务端领取同步码（游客也有码）；
+     * 从旧版本升级时带上 legacyDeviceId，让服务端把旧设备的数据并入新身份。
+     */
+    private fun ensureAccount() {
+        if (Profile.code.value.isNotBlank() && Profile.legacyDeviceId.isBlank()) return
+        Thread {
+            val result = PoopApi.account(
+                Profile.deviceId,
+                Profile.nickname.value,
+                Profile.code.value,
+                Profile.legacyDeviceId
+            )
+            if (result != null) {
+                Profile.saveAccount(result.nickname, result.code)
+                // 只有服务端确认处理过 legacy 才清标记，旧版服务端会继续保留并在下次重试
+                if (result.legacyMerged) Profile.clearLegacy()
+            }
+        }.start()
     }
 
     /**

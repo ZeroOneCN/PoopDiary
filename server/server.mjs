@@ -9,7 +9,7 @@
  * 接口：
  *   POST /api/poop/session   { deviceId, action: start|ping|end|cancel, sessionId?, durationSec?, province?, city? }
  *   POST /api/poop/record    { deviceId, recordId, type, amount, feeling, durationSec, occurredAt, province, city }
- *   POST /api/poop/account   { deviceId, nickname?, code?, action?: logout }
+ *   POST /api/poop/account   { deviceId, nickname?, code?, legacyDeviceId?, action?: logout }
  *   GET  /api/poop/board     ?deviceId=&scope=city|province|nation&window=today|week
  *   GET  /healthz
  */
@@ -267,10 +267,21 @@ function saveRecord(deviceId, body, region) {
   if (profile) touchProfile(deviceId, region);
 }
 
-function account(deviceId, nickname, code) {
+function account(deviceId, nickname, code, legacyDeviceId) {
   const now = Date.now();
   const name = normalizeNickname(nickname);
   const syncCode = normalizeRegion(code).toUpperCase();
+  const legacyMerged = Boolean(legacyDeviceId && legacyDeviceId !== deviceId);
+
+  // 升级迁移：把旧随机设备 ID 的匿名记录并到新设备身份上。
+  // 旧设备如果已经建过档案（设过昵称/登录过），不自动合并，让用户用同步码恢复。
+  if (legacyMerged) {
+    const legacyProfile = db.prepare("SELECT id FROM profile WHERE device_id = ?").get(legacyDeviceId);
+    if (!legacyProfile) {
+      db.prepare("UPDATE record SET owner_key = ? WHERE owner_key = ?").run(deviceId, legacyDeviceId);
+      db.prepare("UPDATE session SET owner_key = ? WHERE owner_key = ?").run(deviceId, legacyDeviceId);
+    }
+  }
 
   if (syncCode) {
     const target = db.prepare("SELECT * FROM profile WHERE code = ?").get(syncCode);
@@ -292,14 +303,17 @@ function account(deviceId, nickname, code) {
       db.exec("ROLLBACK");
       throw error;
     }
-    return { nickname: name || target.nickname, code: target.code, avatar: target.avatar, isNew: false };
+    return { nickname: name || target.nickname, code: target.code, avatar: target.avatar, isNew: false, legacyMerged };
   }
 
   const existing = db.prepare("SELECT * FROM profile WHERE device_id = ?").get(deviceId);
   if (existing) {
     db.prepare("UPDATE profile SET nickname = ?, last_seen_at = ?, updated_at = ? WHERE id = ?")
       .run(name || existing.nickname, now, now, existing.id);
-    return { nickname: name || existing.nickname, code: existing.code, avatar: existing.avatar, isNew: false };
+    // 领码前用 deviceId 作为 owner_key 写入的记录，要并回档案
+    db.prepare("UPDATE record SET owner_key = ? WHERE owner_key = ?").run(existing.id, deviceId);
+    db.prepare("UPDATE session SET owner_key = ? WHERE owner_key = ?").run(existing.id, deviceId);
+    return { nickname: name || existing.nickname, code: existing.code, avatar: existing.avatar, isNew: false, legacyMerged };
   }
 
   const id = randomUUID().replace(/-/g, "");
@@ -309,7 +323,7 @@ function account(deviceId, nickname, code) {
   ).run(id, deviceId, name, newCode, now, now, now);
   db.prepare("UPDATE record SET owner_key = ? WHERE owner_key = ?").run(id, deviceId);
   db.prepare("UPDATE session SET owner_key = ? WHERE owner_key = ?").run(id, deviceId);
-  return { nickname: name, code: newCode, avatar: 0, isNew: true };
+  return { nickname: name, code: newCode, avatar: 0, isNew: true, legacyMerged };
 }
 
 function logout(deviceId) {
@@ -424,7 +438,7 @@ async function board(deviceId, scope, windowKey, ip, lat, lng) {
       today: meToday,
       week: meWeek,
       rank: meRankIndex >= 0 ? meRankIndex + 1 : 0,
-      isGuest: !profile,
+      isGuest: !profile || !profile.nickname,
     },
     generatedAt: new Date().toISOString(),
   };
@@ -555,7 +569,7 @@ const server = createServer(async (req, res) => {
         logout(deviceId);
         return send(res, 200, { ok: true });
       }
-      const result = account(deviceId, body.nickname, body.code);
+      const result = account(deviceId, body.nickname, body.code, normalizeDeviceId(body.legacyDeviceId));
       if (!result) return send(res, 404, { error: { code: "NOT_FOUND", message: "同步码不存在" } });
       return send(res, 200, result);
     }

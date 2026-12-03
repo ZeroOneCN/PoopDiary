@@ -56,7 +56,8 @@ data class BoardData(
 data class AccountResult(
     val nickname: String,
     val code: String,
-    val isNew: Boolean
+    val isNew: Boolean,
+    val legacyMerged: Boolean = false
 )
 
 /**
@@ -178,20 +179,28 @@ object PoopApi {
      * @param deviceId 设备标识
      * @param nickname 昵称，可为空
      * @param code 同步码，为空表示创建 / 更新本机档案
+     * @param legacyDeviceId 升级前的旧设备 ID，用于让服务端合并旧数据，可为空
      * @returns 账号信息，失败返回 null
      */
-    fun account(deviceId: String, nickname: String, code: String): AccountResult? {
+    fun account(
+        deviceId: String,
+        nickname: String,
+        code: String,
+        legacyDeviceId: String = ""
+    ): AccountResult? {
         val payload = JSONObject()
             .put("deviceId", deviceId)
             .put("nickname", nickname)
         if (code.isNotBlank()) payload.put("code", code)
+        if (legacyDeviceId.isNotBlank()) payload.put("legacyDeviceId", legacyDeviceId)
         val root = postJson("/api/poop/account", payload) ?: return null
         val syncCode = root.optString("code", "")
         if (syncCode.isBlank()) return null
         return AccountResult(
             nickname = root.optString("nickname", ""),
             code = syncCode,
-            isNew = root.optBoolean("isNew", false)
+            isNew = root.optBoolean("isNew", false),
+            legacyMerged = root.optBoolean("legacyMerged", false)
         )
     }
 
