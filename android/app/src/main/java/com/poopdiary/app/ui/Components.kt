@@ -1,18 +1,22 @@
 package com.poopdiary.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,12 +38,17 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @Composable
 fun AppCard(
@@ -352,12 +363,9 @@ fun PrimaryButton(
 }
 
 /**
- * 通用左滑删除容器。便便列表和饮食列表共用同一套手感：
- * 向左滑出红色底，图标与文字随滑动距离渐入放大，滑过阈值松手即删并触发一次震动反馈。
- *
- * backgroundContent 只在滑动过程中绘制——常驻绘制会在卡片圆角外留一圈红边。
+ * 通用左滑删除容器：卡片轮廓固定不动，内容在卡片内部平移，
+ * 右侧露出内嵌的红色删除区；松手越过阈值即删除并触发一次震动反馈。
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeToDeleteBox(
     onDelete: () -> Unit,
@@ -367,85 +375,109 @@ fun SwipeToDeleteBox(
     content: @Composable () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
-        confirmValueChange = { v ->
-            if (v == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onDelete()
-                true
-            } else {
-                false
-            }
-        }
-    )
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val offsetX = remember { Animatable(0f) }
+    val maxRevealPx = with(density) { 104.dp.toPx() }
+    val thresholdPx = with(density) { 56.dp.toPx() }
 
-    androidx.compose.material3.SwipeToDismissBox(
-        state = state,
-        modifier = modifier,
-        enableDismissFromStartToEnd = false,
-        backgroundContent = {
-            val p = state.progress.coerceIn(0f, 1f)
-            if (p > 0.01f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (bottomInset > 0.dp) Modifier.padding(bottom = bottomInset) else Modifier)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFFF59A6F), Color(0xFFE4573A))
-                            )
-                        ),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .padding(end = 22.dp)
-                            .graphicsLayer {
-                                // 图标和文字跟着滑动距离一起入场，避免刚划一点就整块红色闪出来
-                                alpha = ((p - 0.12f) / 0.88f).coerceIn(0f, 1f)
-                                val scale = 0.82f + 0.18f * p
-                                scaleX = scale
-                                scaleY = scale
-                                translationX = (1f - p) * 26f * density
-                            },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Canvas(Modifier.size(16.dp)) {
-                            val s = size.minDimension / 16f
-                            val w = 1.8f * s
-                            val stroke = Stroke(width = w, cap = StrokeCap.Round)
-                            // 桶盖
-                            drawLine(Color.White, Offset(2.6f * s, 4.6f * s), Offset(13.4f * s, 4.6f * s), w, StrokeCap.Round)
-                            // 提手
-                            drawLine(Color.White, Offset(6.2f * s, 2.6f * s), Offset(9.8f * s, 2.6f * s), w, StrokeCap.Round)
-                            drawLine(Color.White, Offset(6.2f * s, 2.6f * s), Offset(6.2f * s, 4.6f * s), w, StrokeCap.Round)
-                            drawLine(Color.White, Offset(9.8f * s, 2.6f * s), Offset(9.8f * s, 4.6f * s), w, StrokeCap.Round)
-                            // 桶身
-                            val body = Path().apply {
-                                moveTo(4f * s, 6.4f * s)
-                                lineTo(5.1f * s, 13.4f * s)
-                                cubicTo(5.2f * s, 14.2f * s, 5.7f * s, 14.6f * s, 6.4f * s, 14.6f * s)
-                                lineTo(9.6f * s, 14.6f * s)
-                                cubicTo(10.3f * s, 14.6f * s, 10.8f * s, 14.2f * s, 10.9f * s, 13.4f * s)
-                                lineTo(12f * s, 6.4f * s)
-                            }
-                            drawPath(body, Color.White, style = stroke)
-                            // 两条竖纹
-                            drawLine(Color.White, Offset(6.7f * s, 8.4f * s), Offset(7f * s, 12.6f * s), 1.3f * s, StrokeCap.Round)
-                            drawLine(Color.White, Offset(9.3f * s, 8.4f * s), Offset(9f * s, 12.6f * s), 1.3f * s, StrokeCap.Round)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .pointerInput(maxRevealPx, thresholdPx) {
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        scope.launch {
+                            offsetX.snapTo((offsetX.value + dragAmount).coerceIn(-maxRevealPx, 0f))
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            label,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        )
+                    },
+                    onDragEnd = {
+                        if (offsetX.value <= -thresholdPx) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onDelete()
+                        } else {
+                            scope.launch { offsetX.animateTo(0f) }
+                        }
+                    },
+                    onDragCancel = { scope.launch { offsetX.animateTo(0f) } }
+                )
+            }
+    ) {
+        val reveal = (-offsetX.value).coerceIn(0f, maxRevealPx)
+        val p = if (maxRevealPx > 0f) reveal / maxRevealPx else 0f
+
+        // 红色删除层：只占据卡片内部让出的那一块，左边缘是直线，右边缘由外层圆角裁出
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(if (bottomInset > 0.dp) Modifier.padding(bottom = bottomInset) else Modifier)
+                .clip(RoundedCornerShape(18.dp))
+        ) {
+            if (reveal > 0.5f) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color(0xFFF59A6F), Color(0xFFE4573A)),
+                            startX = size.width - reveal,
+                            endX = size.width
+                        ),
+                        topLeft = Offset(size.width - reveal, 0f),
+                        size = androidx.compose.ui.geometry.Size(reveal, size.height)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 22.dp)
+                        .graphicsLayer {
+                            alpha = ((p - 0.12f) / 0.88f).coerceIn(0f, 1f)
+                            val scale = 0.82f + 0.18f * p
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Canvas(Modifier.size(16.dp)) {
+                        val s = size.minDimension / 16f
+                        val w = 1.8f * s
+                        val stroke = Stroke(width = w, cap = StrokeCap.Round)
+                        // 桶盖
+                        drawLine(Color.White, Offset(2.6f * s, 4.6f * s), Offset(13.4f * s, 4.6f * s), w, StrokeCap.Round)
+                        // 提手
+                        drawLine(Color.White, Offset(6.2f * s, 2.6f * s), Offset(9.8f * s, 2.6f * s), w, StrokeCap.Round)
+                        drawLine(Color.White, Offset(6.2f * s, 2.6f * s), Offset(6.2f * s, 4.6f * s), w, StrokeCap.Round)
+                        drawLine(Color.White, Offset(9.8f * s, 2.6f * s), Offset(9.8f * s, 4.6f * s), w, StrokeCap.Round)
+                        // 桶身
+                        val body = Path().apply {
+                            moveTo(4f * s, 6.4f * s)
+                            lineTo(5.1f * s, 13.4f * s)
+                            cubicTo(5.2f * s, 14.2f * s, 5.7f * s, 14.6f * s, 6.4f * s, 14.6f * s)
+                            lineTo(9.6f * s, 14.6f * s)
+                            cubicTo(10.3f * s, 14.6f * s, 10.8f * s, 14.2f * s, 10.9f * s, 13.4f * s)
+                            lineTo(12f * s, 6.4f * s)
+                        }
+                        drawPath(body, Color.White, style = stroke)
+                        drawLine(Color.White, Offset(6.7f * s, 8.4f * s), Offset(7f * s, 12.6f * s), 1.3f * s, StrokeCap.Round)
+                        drawLine(Color.White, Offset(9.3f * s, 8.4f * s), Offset(9f * s, 12.6f * s), 1.3f * s, StrokeCap.Round)
                     }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        label,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
+                    )
                 }
             }
-        },
-        content = { content() }
-    )
+        }
+
+        // 卡片内容在固定轮廓内平移，永远滑不出这张卡
+        Box(
+            modifier = Modifier.offset { IntOffset(offsetX.value.roundToInt(), 0) }
+        ) {
+            content()
+        }
+    }
 }
