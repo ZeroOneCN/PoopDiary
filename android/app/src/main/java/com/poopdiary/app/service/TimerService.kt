@@ -9,10 +9,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import com.poopdiary.app.MainActivity
 import com.poopdiary.app.R
+import com.poopdiary.app.data.PoopReporter
 import com.poopdiary.app.data.PoopTimer
+import com.poopdiary.app.data.Profile
 
 /**
  * 计时前台服务。
@@ -26,9 +30,22 @@ import com.poopdiary.app.data.PoopTimer
  */
 class TimerService : Service() {
 
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** 每分钟刷一次会话心跳，让「正在拉屎」统计保持在线 */
+    private val pingTicker = object : Runnable {
+        override fun run() {
+            if (PoopTimer.running.value) {
+                PoopReporter.ping()
+                handler.postDelayed(this, PING_INTERVAL_MS)
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         ensureChannel()
+        Profile.init(this)
         if (!PoopTimer.running.value) PoopTimer.begin()
     }
 
@@ -40,11 +57,16 @@ class TimerService : Service() {
         } else {
             startForeground(NOTIF_ID, notification)
         }
+        // 排行榜会话：解析城市并上报「正在拉」，随后按分钟心跳
+        PoopReporter.startSession(this)
+        handler.removeCallbacks(pingTicker)
+        handler.postDelayed(pingTicker, PING_INTERVAL_MS)
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
-        OverlayController.hide()
+        handler.removeCallbacks(pingTicker)
+        TimerOverlay.hide()
         super.onDestroy()
     }
 
@@ -120,6 +142,7 @@ class TimerService : Service() {
     companion object {
         const val CHANNEL_ID = "poop_timer"
         const val NOTIF_ID = 1001
+        private const val PING_INTERVAL_MS = 60_000L
 
         fun start(ctx: Context) {
             val i = Intent(ctx, TimerService::class.java)
@@ -130,9 +153,10 @@ class TimerService : Service() {
             ctx.stopService(Intent(ctx, TimerService::class.java))
         }
 
-        /** 从通知或 App 内结束计时，结果放进 PoopTimer.pendingSeconds */
+        /** 从通知或悬浮窗结束计时，结果放进 PoopTimer.pendingSeconds */
         fun finishTiming(ctx: Context) {
-            if (PoopTimer.running.value) PoopTimer.finish()
+            val sec = if (PoopTimer.running.value) PoopTimer.finish() else 0
+            PoopReporter.endSession(sec)
             stop(ctx)
         }
 
@@ -140,6 +164,7 @@ class TimerService : Service() {
             PoopTimer.running.value = false
             PoopTimer.startAt.longValue = 0L
             PoopTimer.consumePending()
+            PoopReporter.cancelSession()
             stop(ctx)
         }
     }
