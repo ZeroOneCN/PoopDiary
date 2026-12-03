@@ -43,6 +43,7 @@ import com.poopdiary.app.data.BristolType
 import com.poopdiary.app.data.POOP_AMOUNTS
 import com.poopdiary.app.data.POOP_COLORS
 import com.poopdiary.app.data.POOP_FEELINGS
+import com.poopdiary.app.data.PoopReporter
 import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.dateOf
 import com.poopdiary.app.data.humanTime
@@ -198,13 +199,13 @@ fun LogScreen(
                     onClick = {
                         // 计时还在跑就直接保存：先结算，别让用户白拉一场
                         val effective = if (PoopTimer.running.value) {
-                            val d = PoopTimer.finish()
-                            TimerService.stop(ctx)
+                            val d = PoopTimer.elapsedSec()
+                            TimerService.finishTiming(ctx)
                             d
                         } else {
                             durationSec
                         }
-                        state.addPoop(
+                        val entry = state.addPoop(
                             type = selected + 1,
                             color = color,
                             feeling = feeling,
@@ -212,6 +213,8 @@ fun LogScreen(
                             durationSec = effective,
                             amount = amount
                         )
+                        // 同步到排行榜统计，失败不影响本地记录
+                        PoopReporter.reportRecord(ctx, entry)
                         onSaved(selected + 1)
                     },
                     modifier = Modifier.fillMaxWidth(),

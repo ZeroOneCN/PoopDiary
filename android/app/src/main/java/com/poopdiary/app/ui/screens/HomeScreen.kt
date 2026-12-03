@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.poopdiary.app.data.AppState
 import com.poopdiary.app.data.PoopEntry
+import com.poopdiary.app.data.PoopReporter
 import com.poopdiary.app.data.PoopTimer
 import com.poopdiary.app.data.bristolOf
 import com.poopdiary.app.data.greeting
@@ -158,6 +159,7 @@ fun HomeScreen(
                 key(entry.id) {
                     SwipeToDeleteRow(entry) {
                         state.removePoop(entry.id)
+                        PoopReporter.deleteRecord(entry.id)
                         Toast.makeText(ctx, "已删除一条记录", Toast.LENGTH_SHORT).show()
                     }
                 }
